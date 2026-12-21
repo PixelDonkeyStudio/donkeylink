@@ -47,6 +47,8 @@ PYTHONPATH=src python -m donkeylink serve --workspace . --machine my-pc
 UI mockup (`ui/donkeylink-ui-mockup.html`) defaults to **English**;
 switch in Settings → General → Interface language: English, 简体中文,
 日本語, 한국어, Français, Español, Português (Brasil).
+Appearance (same Settings card): **System** (default, follows your OS),
+Light, or Dark — the whole interface switches and your choice is remembered.
 
 ## Roadmap
 

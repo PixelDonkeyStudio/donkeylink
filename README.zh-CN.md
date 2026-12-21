@@ -40,6 +40,8 @@ PYTHONPATH=src python -m donkeylink serve --workspace . --machine my-pc
 UI 样机（`ui/donkeylink-ui-mockup.html`）默认 **English**；在
 设置 → 常规 → 界面语言切换：English、简体中文、日本語、한국어、
 Français、Español、Português (Brasil)。
+外观（同一设置卡）：**跟随系统**（默认）、白天（浅色）、夜晚（深色）——
+全界面一起切换，选择会被记住。
 
 ## 路线图
 
