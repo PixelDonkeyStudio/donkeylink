@@ -183,7 +183,9 @@ class CrossReviewDesktopTests(unittest.TestCase):
         # must embed the package parent, not rely on `-m donkeylink`.
         cmd = default_command()
         self.assertNotIn("-m", cmd)
-        self.assertTrue(any(str(ROOT / "src") in part for part in cmd), cmd)
+        needle = str(ROOT / "src").replace("\\", "/")
+        self.assertTrue(any(needle in part.replace("\\", "/")
+                            for part in cmd), cmd)
 
     def test_settings_relative_workspace_and_bool_strings(self):
         s = Settings(workspace="relative/ws", autostart="false").validate()

@@ -11,6 +11,7 @@ request body size cap, strict field types, generic 500s.
 from __future__ import annotations
 
 import json
+import os
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse
 
@@ -155,5 +156,12 @@ def make_server(agent: Agent, port: int = 0) -> ThreadingHTTPServer:
 
             self._dispatch(handle)
 
+    class Server(ThreadingHTTPServer):
+        daemon_threads = True
+        # Windows SO_REUSEADDR allows a second process to bind the same
+        # port (two DonkeyLinks, split pairing codes) — exclusive there.
+        # POSIX keeps reuse so a quick restart is not blocked by TIME_WAIT.
+        allow_reuse_address = os.name != "nt"
+
     # Bind loopback only, always. / 永远只绑回环。
-    return ThreadingHTTPServer(("127.0.0.1", port), Handler)
+    return Server(("127.0.0.1", port), Handler)
