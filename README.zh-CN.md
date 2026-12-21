@@ -50,4 +50,4 @@ Français、Español、Português (Brasil)。
 3. OpenCode 桥接（投任务、worktree、人工 merge）
 4. 可选一键私有组网；macOS/Linux 对齐
 
-独立设计，与 MuseLink、Tailscale 无关。MIT 许可证。PixelDonkeyStudio 出品。
+独立设计，与 MuseLink、Tailscale 无关。MIT 许可证。PixelDonkeyStudio 出品 — 官方网站 https://pixeldonkeystudio.com/

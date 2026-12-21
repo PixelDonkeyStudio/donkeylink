@@ -58,4 +58,4 @@ Light, or Dark — the whole interface switches and your choice is remembered.
 4. Optional one-click private mesh; macOS/Linux parity
 
 Independent design; not affiliated with MuseLink or Tailscale.
-MIT licensed. By PixelDonkeyStudio.
+MIT licensed. By PixelDonkeyStudio — https://pixeldonkeystudio.com/
