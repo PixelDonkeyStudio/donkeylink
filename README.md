@@ -1,48 +1,53 @@
-# DonkeyLink
+# DonkeyLink MVP — let AI safely command your local computer
 
-DonkeyLink is a secure local AI gateway prototype for pairing devices, controlling permissions, and working with files, tasks, and MCP tools.
+[中文说明](README.zh-CN.md)
 
-## Features
+Scan to pair, no open ports, you set permissions, revoke anytime.
+This is a **working prototype** of the agent gateway core: pairing,
+permission presets, allowlisted files/tasks, MCP bridge with rug-pull
+pinning, and a hash-chained audit log. Zero dependencies, Python ≥ 3.10.
 
-- **Local-first gateway** — keep the gateway running on your own machine.
-- **Device pairing** — pair clients before they can connect.
-- **Permission controls** — decide what paired clients are allowed to do.
-- **Files** — controlled access to local files.
-- **Tasks** — run and track local tasks.
-- **MCP** — connect Model Context Protocol tools through the gateway.
+> Honest scope: this prototype runs in-process / localhost only. The hosted
+> relay, end-to-end encryption, signed installers, QR UI, and optional
+> private mesh networking (NetBird/Headscale orchestration) are designed in
+> the spec but **not built yet**. Do not expose the demo server to LAN/WAN.
 
-## Status
+## What works now
 
-DonkeyLink is currently a prototype / MVP. Review the permissions you grant, and do not expose the gateway to untrusted networks.
+- **Pairing** — 6-digit single-use code, 5-minute expiry, machine-name
+  confirmation, attempt lockout, token shown once (only its hash is stored),
+  device revocation.
+- **Permission presets** — Read-only / Code / Studio / Owner, enforced per
+  scope (`file.write`, `task.run`, `mcp.call`, …). Read-only is the default
+  mindset; shell is never available.
+- **File gateway** — one allowlisted workspace: list/read/write/search,
+  canonicalized paths, `../` and symlink escape blocked, overwriting an
+  existing file needs explicit approval. No delete operation.
+- **Task runner** — allowlisted programs only, argv array (never a shell
+  string), queue, timeout, cancel, output cap, idempotency keys.
+- **MCP bridge** — allowlisted local tools, definition SHA-256 pinning; if a
+  tool's definition changes it is quarantined and an alert is audited
+  (rug-pull protection).
+- **Service health** — localhost-only checks for llama.cpp / Ollama /
+  ComfyUI / Unity ports.
+- **Safety** — kill switch freezes everything except status; append-only
+  hash-chained audit log with secret redaction.
 
-## License
+## Try it (1 minute)
 
-MIT — see [LICENSE](LICENSE).
+```bash
+python demo.py
+python -m unittest discover -s tests -v
+PYTHONPATH=src python -m donkeylink serve --workspace . --machine my-pc
+# then POST /pair with the printed code, use the returned Bearer token
+```
 
----
+## Roadmap
 
-# DonkeyLink（中文）
+1. Outbound relay (blind, ciphertext only) + E2E encryption + QR pairing UI
+2. Signed foolproof installers (Windows first), tray app, auto-update
+3. OpenCode bridge (dispatch tasks, worktrees, human merge)
+4. Optional one-click private mesh; macOS/Linux parity
 
-DonkeyLink 是一个安全的本地 AI 网关原型，用于设备配对、权限控制，以及处理文件、任务和 MCP 工具。
-
-## 功能
-
-- **本地优先网关**——网关运行在你自己的电脑上。
-- **设备配对**——客户端连接前需要先配对。
-- **权限控制**——由你决定已配对客户端可以做什么。
-- **文件**——受控访问本地文件。
-- **任务**——运行并跟踪本地任务。
-- **MCP**——通过网关连接 Model Context Protocol 工具。
-
-## 状态
-
-DonkeyLink 目前是原型 / MVP。请仔细检查你授予的权限，不要把网关暴露给不受信任的网络。
-
-## 许可证
-
-MIT——见 [LICENSE](LICENSE)。
-## Demo & download / 演示与下载
-
-- Demo / 演示: https://huggingface.co/spaces/PixelDonkeyStudio/donkeylink
-- Patreon Shop (CA$5, one-time): https://www.patreon.com/PixelDonkeyStudio/posts/donkeylink-mvp-178973544
-- Agensi: US$4.99 listing submitted for review / 已提交审核
+Independent design; not affiliated with MuseLink or Tailscale.
+MIT licensed. By PixelDonkeyStudio.

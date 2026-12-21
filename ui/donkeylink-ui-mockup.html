@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DonkeyLink All-in-One — UI Mockup</title>
+<style>
+*{box-sizing:border-box;margin:0;font-family:Inter,"Noto Sans SC","PingFang SC",system-ui,sans-serif}
+body{background:#070812;color:#f4f4fb;min-height:100vh;padding:28px;background-image:radial-gradient(900px 500px at 15% -10%,#3b2d8f55,transparent),radial-gradient(800px 500px at 95% 0,#0e749055,transparent)}
+.app{max-width:1440px;margin:auto;background:linear-gradient(160deg,#12122a,#0b0b1c);border:1px solid #ffffff1f;border-radius:28px;overflow:hidden;box-shadow:0 40px 100px #000a}
+header{display:flex;justify-content:space-between;align-items:center;padding:20px 28px;border-bottom:1px solid #ffffff14}
+.logo{font-size:26px;font-weight:900;letter-spacing:-.5px}.logo span{color:#a78bfa}
+.tag{color:#a5a7c4;font-size:13px;margin-top:2px}
+.settings{margin-top:16px}.setting-row{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:12px 0;border-top:1px solid #ffffff14}.setting-row:first-of-type{border-top:0}.setting-row label{font-weight:700;font-size:14px}.setting-row select{background:#1b1b33;color:#f4f4fb;border:1px solid #ffffff2a;border-radius:10px;padding:9px 34px 9px 12px;font-weight:650;cursor:pointer}.toggle{width:46px;height:26px;border-radius:999px;background:#34d399;position:relative;flex:none}.toggle:after{content:"";position:absolute;right:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#fff}
+main{display:grid;grid-template-columns:230px 1fr 340px;gap:20px;padding:22px}
+nav a{display:flex;gap:12px;padding:13px 14px;border-radius:14px;color:#b9bbd6;text-decoration:none;font-weight:650;margin-bottom:4px}
+nav a.on{background:linear-gradient(90deg,#7c5cff,#2563eb);color:#fff}
+.hero{background:linear-gradient(120deg,#6d4aff,#0ea5e9);border-radius:24px;padding:26px;position:relative;overflow:hidden}
+.hero h1{font-size:38px;line-height:1.08;letter-spacing:-1px;max-width:560px}
+.hero p{opacity:.88;margin-top:10px}
+.pill{display:inline-block;background:#ffffff26;padding:6px 12px;border-radius:999px;font-size:12px;font-weight:800;margin-bottom:14px}
+.qr{position:absolute;right:26px;top:26px;width:118px;height:118px;background:#fff;border-radius:18px;display:grid;place-items:center;color:#111;font-weight:900;text-align:center;font-size:13px;padding:10px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px}
+.card{background:#ffffff0d;border:1px solid #ffffff14;border-radius:20px;padding:20px}
+.card h3{font-size:17px;margin-bottom:6px}.card p{color:#a5a7c4;font-size:13.5px;line-height:1.55}
+.icon{width:42px;height:42px;border-radius:13px;display:grid;place-items:center;font-size:20px;margin-bottom:12px;background:#7c5cff33}
+.bar{height:8px;background:#ffffff18;border-radius:99px;margin:14px 0 8px;overflow:hidden}.bar i{display:block;height:100%;background:linear-gradient(90deg,#34d399,#22d3ee);border-radius:99px}
+.meta{display:flex;justify-content:space-between;color:#a5a7c4;font-size:12px}
+.side h2{font-size:16px;margin:4px 0 14px}
+.device{display:flex;justify-content:space-between;align-items:center;background:#ffffff0d;border:1px solid #ffffff14;border-radius:16px;padding:14px;margin-bottom:10px}
+.dot{width:10px;height:10px;border-radius:50%;background:#34d399;display:inline-block;margin-right:8px}
+.small{color:#a5a7c4;font-size:12px;margin-top:3px}
+.approve{background:linear-gradient(160deg,#2a1e5c,#14142e);border:1px solid #a78bfa55;border-radius:20px;padding:18px;margin-top:16px}
+.btns{display:flex;gap:10px;margin-top:14px}.btns button{flex:1;border:0;padding:12px;border-radius:12px;font-weight:850;cursor:pointer}
+.yes{background:#34d399;color:#06281c}.no{background:#ffffff14;color:#fff}
+.modes{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}.modes span{background:#ffffff10;border:1px solid #ffffff1a;padding:8px 12px;border-radius:999px;font-size:12.5px;font-weight:700}
+.modes span.on{background:#f59e0b;color:#231400;border-color:transparent}
+footer{padding:0 28px 22px;color:#777a9c;font-size:12px;display:flex;justify-content:space-between}
+@media(max-width:1000px){main{grid-template-columns:1fr}nav{display:none}.qr{display:none}}
+</style></head><body>
+<div class="app">
+<header>
+  <div><div class="logo">Donkey<span>Link</span> ⚡</div><div class="tag" data-i="tag">All-in-One Local AI · Scan, connect, it configures itself</div></div>
+</header>
+<main>
+<nav>
+  <a class="on" href="#">⌂ <span data-i="n1">Home</span></a><a href="#">▦ <span data-i="n2">Work Modes</span></a>
+  <a href="#">⬢ <span data-i="n3">Models</span></a><a href="#">☰ <span data-i="n4">Task Queue</span></a>
+  <a href="#">🛡 <span data-i="n5">Security</span></a><a href="#">⇄ <span data-i="n6">Devices</span></a><a href="#">⚙ <span data-i="n7">Settings</span></a>
+</nav>
+<section>
+  <div class="hero"><span class="pill" data-i="pill">● CONNECTED · NO OPEN PORTS</span>
+    <h1 data-i="h1">Your local AI,<br>one scan away.</h1>
+    <p data-i="hp">Pair once. Permissions you choose. Revoke anytime.</p>
+    <div class="qr">▦ QR<br><span data-i="qr">Scan to pair</span></div>
+    <div class="modes"><span data-i="m1">✍ Writing</span><span class="on" data-i="m2">🎬 Video</span><span data-i="m3">🎮 Game QA</span><span data-i="m4">🧠 Training</span></div>
+  </div>
+  <div class="grid">
+    <div class="card"><div class="icon">🖥</div><h3 data-i="c1">Hardware Check</h3><p data-i="c1p">RTX 5060 Ti · 16GB VRAM. Best-fit models picked for you.</p><div class="bar"><i style="width:72%"></i></div><div class="meta"><span>VRAM 11.5 / 16 GB</span><span>72%</span></div></div>
+    <div class="card"><div class="icon">🩺</div><h3 data-i="c2">Service Doctor</h3><p data-i="c2p">llama.cpp ✓ · ComfyUI ✓ · Ollama ✓ · OpenCode ✓</p><div class="bar"><i style="width:96%"></i></div><div class="meta"><span data-i="healthy">All healthy</span><span>96</span></div></div>
+    <div class="card"><div class="icon">☰</div><h3 data-i="c3">Task Queue</h3><p data-i="c3p">3 running · 5 queued · off-peak auto-run tonight 19:00</p><div class="bar"><i style="width:45%"></i></div><div class="meta"><span data-i="gpu">GPU scheduled, no fights</span><span>45%</span></div></div>
+    <div class="card"><div class="icon">⬢</div><h3 data-i="c4">One-Click Models</h3><p data-i="c4p">Download → SHA256 check → safety scan → ready. 8GB / 16GB sweet spot.</p><div class="modes"><span>Qwen</span><span>GGUF ✓</span><span data-i="safe">Scanned safe</span></div></div>
+  </div>
+</section>
+<aside class="side">
+  <h2 data-i="dev">My Devices</h2>
+  <div class="device"><div><span class="dot"></span><b>theking</b><div class="small">Windows · RTX 5060 Ti 16GB</div></div><b>⚡</b></div>
+  <div class="device"><div><span class="dot"></span><b>iPhone</b><div class="small" data-i="approver">Approver · push on</div></div><b>›</b></div>
+  <div class="approve"><h2 data-i="ap">📱 Approval Inbox</h2><p class="small" data-i="app">Agent wants to publish 2 listings and write 12 files.</p>
+    <div class="btns"><button class="yes" data-i="yes">Approve ✓</button><button class="no" data-i="no">Reject</button></div></div>
+  <div class="card" style="margin-top:16px"><h3 data-i="res">📥 Results Inbox</h3><p data-i="resp">12 files · 1 video · 3 reports<br>Images never leave this machine.</p></div>
+  <div class="card settings" id="settings"><h3 data-i="general">General</h3>
+    <div class="setting-row"><label for="language" data-i="ifaceLang">Interface language</label>
+      <select id="language" onchange="setLang(this.value)">
+        <option value="en" selected>English</option>
+        <option value="zh">简体中文</option>
+        <option value="fr">Français</option>
+        <option value="ja">日本語</option>
+      </select></div>
+    <div class="setting-row"><div><label data-i="startup">Launch at startup</label><div class="small" data-i="startupP">Start DonkeyLink automatically after sign-in.</div></div><span class="toggle" aria-hidden="true"></span></div>
+    <div class="setting-row"><div><label data-i="tray">Minimize to tray on close</label><div class="small" data-i="trayP">Closing keeps DonkeyLink running in the tray.</div></div><span class="toggle" aria-hidden="true"></span></div>
+    <div class="setting-row"><div><label data-i="notify">Desktop update notifications</label><div class="small" data-i="notifyP">Notify when a new version is available.</div></div><span class="toggle" aria-hidden="true"></span></div>
+  </div>
+</aside>
+</main>
+<footer><span>© 2026 PixelDonkeyStudio. All rights reserved.</span><span data-i="foot">Free core · paid setup help · EN / 中文 / FR / 日本語</span></footer>
+</div>
+<script>
+const T={
+en:{tag:"All-in-One Local AI · Scan, connect, it configures itself",n1:"Home",n2:"Work Modes",n3:"Models",n4:"Task Queue",n5:"Security",n6:"Devices",n7:"Settings",pill:"● CONNECTED · NO OPEN PORTS",h1:"Your local AI,<br>one scan away.",hp:"Pair once. Permissions you choose. Revoke anytime.",qr:"Scan to pair",m1:"✍ Writing",m2:"🎬 Video",m3:"🎮 Game QA",m4:"🧠 Training",c1:"Hardware Check",c1p:"RTX 5060 Ti · 16GB VRAM. Best-fit models picked for you.",c2:"Service Doctor",c2p:"llama.cpp ✓ · ComfyUI ✓ · Ollama ✓ · OpenCode ✓",healthy:"All healthy",c3:"Task Queue",c3p:"3 running · 5 queued · off-peak auto-run tonight 19:00",gpu:"GPU scheduled, no fights",c4:"One-Click Models",c4p:"Download → SHA256 check → safety scan → ready. 8GB / 16GB sweet spot.",safe:"Scanned safe",dev:"My Devices",approver:"Approver · push on",ap:"📱 Approval Inbox",app:"Agent wants to publish 2 listings and write 12 files.",yes:"Approve ✓",no:"Reject",res:"📥 Results Inbox",resp:"12 files · 1 video · 3 reports<br>Images never leave this machine.",general:"General",ifaceLang:"Interface language",startup:"Launch at startup",startupP:"Start DonkeyLink automatically after sign-in.",tray:"Minimize to tray on close",trayP:"Closing keeps DonkeyLink running in the tray.",notify:"Desktop update notifications",notifyP:"Notify when a new version is available.",foot:"Free core · paid setup help · EN / 中文 / FR / 日本語"},
+zh:{tag:"All-in-One 本地 AI · 扫码连上，剩下的它自己配",n1:"首页",n2:"工作模式",n3:"模型",n4:"任务队列",n5:"安全",n6:"设备",n7:"设置",pill:"● 已连接 · 不开端口",h1:"你的本地 AI，<br>扫码即连。",hp:"配对一次。权限你定。随时撤销。",qr:"扫码配对",m1:"✍ 编剧",m2:"🎬 视频",m3:"🎮 游戏 QA",m4:"🧠 训练",c1:"硬件体检",c1p:"RTX 5060 Ti · 16GB 显存。最合适的模型已挑好。",c2:"服务医生",c2p:"llama.cpp ✓ · ComfyUI ✓ · Ollama ✓ · OpenCode ✓",healthy:"全部健康",c3:"任务队列",c3p:"3 个运行 · 5 个排队 · 今晚 19:00 谷电自动跑",gpu:"GPU 排好队，不抢显存",c4:"模型一键装",c4p:"下载 → SHA256 校验 → 安全扫描 → 就绪。8GB / 16GB 甜点区。",safe:"已扫描",dev:"我的设备",approver:"审批端 · 推送开",ap:"📱 手机审批",app:"Agent 想发布 2 个商品、写 12 个文件。",yes:"批准 ✓",no:"拒绝",res:"📥 结果收件箱",resp:"12 个文件 · 1 条视频 · 3 份报告<br>图片不离开这台机器。",general:"常规",ifaceLang:"界面语言",startup:"开机自动启动",startupP:"登录后自动启动 DonkeyLink。",tray:"关闭时最小化到托盘",trayP:"关闭窗口时在托盘继续运行。",notify:"新版本桌面通知",notifyP:"有新版本时通过系统通知提醒。",foot:"核心免费 · 部署陪跑收费 · EN / 中文 / FR / 日本語"},
+fr:{tag:"IA locale tout-en-un · Scannez, c'est configuré",n1:"Accueil",n2:"Modes",n3:"Modèles",n4:"File de tâches",n5:"Sécurité",n6:"Appareils",n7:"Réglages",pill:"● CONNECTÉ · AUCUN PORT OUVERT",h1:"Votre IA locale,<br>un scan suffit.",hp:"Appairez une fois. Vos permissions. Révocable.",qr:"Scanner",m1:"✍ Écriture",m2:"🎬 Vidéo",m3:"🎮 QA Jeu",m4:"🧠 Entraînement",c1:"Matériel",c1p:"RTX 5060 Ti · 16 Go VRAM. Modèles adaptés.",c2:"Docteur services",c2p:"llama.cpp ✓ · ComfyUI ✓ · Ollama ✓ · OpenCode ✓",healthy:"Tout va bien",c3:"File de tâches",c3p:"3 en cours · 5 en attente · 19h00 heures creuses",gpu:"GPU planifié",c4:"Modèles en 1 clic",c4p:"Télécharger → SHA256 → scan sécurité → prêt.",safe:"Scanné",dev:"Mes appareils",approver:"Approbateur · push activé",ap:"📱 Approbations",app:"L'agent veut publier 2 fiches, écrire 12 fichiers.",yes:"Approuver ✓",no:"Refuser",res:"📥 Résultats",resp:"12 fichiers · 1 vidéo · 3 rapports<br>Les images restent ici.",general:"Général",ifaceLang:"Langue de l’interface",startup:"Lancer au démarrage",startupP:"Démarrer DonkeyLink après la connexion.",tray:"Réduire dans la barre système",trayP:"La fermeture garde DonkeyLink actif.",notify:"Notifications de mise à jour",notifyP:"Notifier quand une nouvelle version est disponible.",foot:"Cœur gratuit · aide payante · EN / 中文 / FR / 日本語"},
+ja:{tag:"All-in-One ローカルAI · スキャンで接続、設定は自動",n1:"ホーム",n2:"作業モード",n3:"モデル",n4:"タスク",n5:"セキュリティ",n6:"デバイス",n7:"設定",pill:"● 接続済み · ポート開放なし",h1:"ローカルAI、<br>スキャンで接続。",hp:"一度ペアリング。権限はあなた次第。",qr:"スキャン",m1:"✍ 執筆",m2:"🎬 動画",m3:"🎮 ゲームQA",m4:"🧠 学習",c1:"ハードウェア診断",c1p:"RTX 5060 Ti · 16GB VRAM。最適モデル選択済み。",c2:"サービス診断",c2p:"llama.cpp ✓ · ComfyUI ✓ · Ollama ✓ · OpenCode ✓",healthy:"すべて正常",c3:"タスクキュー",c3p:"実行3 · 待機5 · 19:00 自動実行",gpu:"GPU スケジュール済み",c4:"ワンクリックモデル",c4p:"DL → SHA256 → 安全スキャン → 完了。",safe:"スキャン済み",dev:"マイデバイス",approver:"承認端末 · 通知オン",ap:"📱 承認ボックス",app:"エージェントが2件公開、12ファイル書込を希望。",yes:"承認 ✓",no:"拒否",res:"📥 結果ボックス",resp:"12ファイル · 動画1 · レポート3<br>画像はこのPCから出ません。",general:"一般",ifaceLang:"表示言語",startup:"起動時に自動開始",startupP:"サインイン後に DonkeyLink を自動開始。",tray:"閉じたらトレイへ最小化",trayP:"閉じてもトレイで実行を続けます。",notify:"更新のデスクトップ通知",notifyP:"新しいバージョンがあると通知します。",foot:"コア無料 · 導入支援有料 · EN / 中文 / FR / 日本語"}};
+function setLang(l){document.documentElement.lang={en:'en',zh:'zh-CN',fr:'fr',ja:'ja'}[l]||'en';document.getElementById('language').value=l;
+document.querySelectorAll('[data-i]').forEach(e=>{const k=e.dataset.i;if(T[l][k])e.innerHTML=T[l][k]});}
+setLang('en');
+</script></body></html>
