@@ -35,6 +35,12 @@ PYTHONPATH=src python -m donkeylink serve --workspace . --machine my-pc
 # 用打印的配对码 POST /pair，拿返回的 Bearer 令牌调用
 ```
 
+## 界面语言
+
+UI 样机（`ui/donkeylink-ui-mockup.html`）默认 **English**；在
+设置 → 常规 → 界面语言切换：English、简体中文、日本語、한국어、
+Français、Español、Português (Brasil)。
+
 ## 路线图
 
 1. 出站 Relay（只转发密文）+ 端到端加密 + 二维码配对界面

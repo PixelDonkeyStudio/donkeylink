@@ -42,6 +42,12 @@ PYTHONPATH=src python -m donkeylink serve --workspace . --machine my-pc
 # then POST /pair with the printed code, use the returned Bearer token
 ```
 
+## Interface languages
+
+UI mockup (`ui/donkeylink-ui-mockup.html`) defaults to **English**;
+switch in Settings → General → Interface language: English, 简体中文,
+日本語, 한국어, Français, Español, Português (Brasil).
+
 ## Roadmap
 
 1. Outbound relay (blind, ciphertext only) + E2E encryption + QR pairing UI
