@@ -183,9 +183,10 @@ class CrossReviewDesktopTests(unittest.TestCase):
         # must embed the package parent, not rely on `-m donkeylink`.
         cmd = default_command()
         self.assertNotIn("-m", cmd)
-        needle = str(ROOT / "src").replace("\\", "/")
-        self.assertTrue(any(needle in part.replace("\\", "/")
-                            for part in cmd), cmd)
+        import re as _re
+        norm = lambda t: _re.sub(r"[/\\]+", "/", t)
+        needle = norm(str(ROOT / "src"))
+        self.assertTrue(any(needle in norm(part) for part in cmd), cmd)
 
     def test_settings_relative_workspace_and_bool_strings(self):
         s = Settings(workspace="relative/ws", autostart="false").validate()
@@ -251,7 +252,8 @@ class LogoTests(unittest.TestCase):
         self.assertEqual(image.size, (64, 64))
         self.assertEqual(image.mode, "RGBA")
         # Ears/muzzle drawn: not a blank purple square.
-        colors = {px for px in image.getdata()}
+        get = getattr(image, "get_flattened_data", image.getdata)
+        colors = set(get())
         self.assertGreater(len(colors), 4)
 
 

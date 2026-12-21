@@ -62,6 +62,7 @@ def make_server(agent: Agent, port: int = 0) -> ThreadingHTTPServer:
                 raise DonkeyLinkError("bad Content-Length")
             if length < 0 or length > MAX_BODY_BYTES:
                 raise DonkeyLinkError("request body too large / 请求体过大")
+            self._body_consumed = True
             raw = self.rfile.read(length) if length else b"{}"
             try:
                 body = json.loads(raw.decode("utf-8") or "{}")
@@ -78,15 +79,36 @@ def make_server(agent: Agent, port: int = 0) -> ThreadingHTTPServer:
                 raise DonkeyLinkError(f"field must be a string: {key}")
             return value
 
+        def _drain_body(self) -> None:
+            """Discard an unread request body before responding.
+
+            Closing a socket with unread data sends RST on Windows and
+            can eat the error response (cross-review, theking test)."""
+            if getattr(self, "_body_consumed", False):
+                return
+            self._body_consumed = True
+            try:
+                length = int(self.headers.get("Content-Length") or 0)
+            except ValueError:
+                return
+            if 0 < length <= MAX_BODY_BYTES:
+                try:
+                    self.rfile.read(length)
+                except OSError:
+                    pass
+
         def _dispatch(self, fn) -> None:
             try:
                 self._check_local()
                 self._send(200, fn())
             except PermissionDenied as exc:
+                self._drain_body()
                 self._send(403, {"error": str(exc)})
             except DonkeyLinkError as exc:
+                self._drain_body()
                 self._send(400, {"error": str(exc)})
             except Exception:
+                self._drain_body()
                 self._send(500, {"error": "internal error / 内部错误"})
 
         def do_GET(self):
