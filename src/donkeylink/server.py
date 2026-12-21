@@ -3,13 +3,21 @@
 Production design uses an outbound relay (no inbound ports); this server is
 for local demo/testing only and must never be exposed to LAN/WAN as-is.
 生产版走出站 Relay 不开入站端口；此服务仅本地演示，禁止直接暴露。
+
+Hardening (cross-review 2026-12-21): Host/Origin checks against DNS
+rebinding & CSRF from a visited web page, JSON content-type required,
+request body size cap, strict field types, generic 500s.
 """
 from __future__ import annotations
 
 import json
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import urlparse
 
 from .core import Agent, DonkeyLinkError, PermissionDenied
+
+MAX_BODY_BYTES = 2_000_000
+_LOCAL_HOSTS = {"127.0.0.1", "localhost", "[::1]"}
 
 
 def make_server(agent: Agent, port: int = 0) -> ThreadingHTTPServer:
@@ -22,64 +30,124 @@ def make_server(agent: Agent, port: int = 0) -> ThreadingHTTPServer:
             self.send_response(code)
             self.send_header("Content-Type", "application/json; charset=utf-8")
             self.send_header("Content-Length", str(len(body)))
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("X-Content-Type-Options", "nosniff")
             self.end_headers()
             self.wfile.write(body)
 
+        def _check_local(self) -> None:
+            host = (self.headers.get("Host") or "").rsplit(":", 1)[0].strip().lower()
+            if host not in _LOCAL_HOSTS:
+                raise PermissionDenied("bad Host / Host 无效")
+            origin = self.headers.get("Origin")
+            if origin:
+                parsed = urlparse(origin)
+                if parsed.hostname not in ("127.0.0.1", "localhost", "::1"):
+                    raise PermissionDenied("cross-origin blocked / 跨源已拦")
+
         def _token(self) -> str:
             auth = self.headers.get("Authorization", "")
-            return auth[7:] if auth.startswith("Bearer ") else ""
+            scheme, _, token = auth.partition(" ")
+            return token.strip() if scheme.lower() == "bearer" else ""
 
         def _body(self) -> dict:
-            length = int(self.headers.get("Content-Length") or 0)
-            raw = self.rfile.read(length) if length else b"{}"
-            return json.loads(raw.decode("utf-8") or "{}")
-
-        def do_GET(self):
+            ctype = (self.headers.get("Content-Type") or "").split(";")[0].strip()
+            if ctype != "application/json":
+                raise DonkeyLinkError("Content-Type must be application/json")
+            raw_length = self.headers.get("Content-Length")
             try:
-                if self.path == "/status":
-                    self._send(200, agent.status(self._token()))
-                elif self.path == "/services":
-                    self._send(200, agent.service_health(self._token()))
-                elif self.path == "/mcp/tools":
-                    self._send(200, {"tools": agent.mcp_list(self._token())})
-                else:
-                    self._send(404, {"error": "not found"})
+                length = int(raw_length) if raw_length is not None else 0
+            except ValueError:
+                raise DonkeyLinkError("bad Content-Length")
+            if length < 0 or length > MAX_BODY_BYTES:
+                raise DonkeyLinkError("request body too large / 请求体过大")
+            raw = self.rfile.read(length) if length else b"{}"
+            try:
+                body = json.loads(raw.decode("utf-8") or "{}")
+            except (ValueError, UnicodeDecodeError):
+                raise DonkeyLinkError("body must be JSON / 请求体须为 JSON")
+            if not isinstance(body, dict):
+                raise DonkeyLinkError("body must be a JSON object / 请求体须为对象")
+            return body
+
+        @staticmethod
+        def _str(body: dict, key: str, default=None) -> str:
+            value = body.get(key, default)
+            if not isinstance(value, str):
+                raise DonkeyLinkError(f"field must be a string: {key}")
+            return value
+
+        def _dispatch(self, fn) -> None:
+            try:
+                self._check_local()
+                self._send(200, fn())
             except PermissionDenied as exc:
                 self._send(403, {"error": str(exc)})
             except DonkeyLinkError as exc:
                 self._send(400, {"error": str(exc)})
+            except Exception:
+                self._send(500, {"error": "internal error / 内部错误"})
+
+        def do_GET(self):
+            path = urlparse(self.path).path
+            token = self._token()
+            routes = {
+                "/status": lambda: agent.status(token),
+                "/services": lambda: agent.service_health(token),
+                "/mcp/tools": lambda: {"tools": agent.mcp_list(token)},
+            }
+            handler = routes.get(path)
+            if not handler:
+                self._dispatch(lambda: (_ for _ in ()).throw(
+                    DonkeyLinkError("not found")))
+                return
+            self._dispatch(handler)
 
         def do_POST(self):
-            try:
+            path = urlparse(self.path).path
+            token = self._token()
+
+            def handle():
                 body = self._body()
-                token = self._token()
                 routes = {
                     "/pair": lambda: agent.pairing.confirm(
-                        body["code"], body["device_name"], body["preset"],
-                        body["confirm_machine_name"]),
-                    "/files/list": lambda: {"entries": agent.file_list(token, body.get("path", "."))},
-                    "/files/read": lambda: {"content": agent.file_read(token, body["path"])},
+                        self._str(body, "code"),
+                        self._str(body, "device_name"),
+                        body.get("preset") if isinstance(
+                            body.get("preset"), str) else None,
+                        self._str(body, "confirm_machine_name")),
+                    "/files/list": lambda: {"entries": agent.file_list(
+                        token, self._str(body, "path", "."))},
+                    "/files/read": lambda: {"content": agent.file_read(
+                        token, self._str(body, "path"))},
                     "/files/write": lambda: agent.file_write(
-                        token, body["path"], body["content"],
-                        bool(body.get("overwrite_approved"))),
-                    "/files/search": lambda: {"hits": agent.file_search(token, body["query"])},
+                        token, self._str(body, "path"),
+                        self._str(body, "content"),
+                        body.get("overwrite_approved") is True),
+                    "/files/search": lambda: {"hits": agent.file_search(
+                        token, self._str(body, "query"))},
                     "/tasks": lambda: agent.task_submit(
-                        token, body["argv"], float(body.get("timeout", 30)),
-                        body.get("idempotency_key")),
-                    "/tasks/get": lambda: agent.task_get(token, body["task_id"]),
-                    "/tasks/cancel": lambda: agent.task_cancel(token, body["task_id"]),
+                        token, body.get("argv"),
+                        body.get("timeout", 30)
+                        if isinstance(body.get("timeout", 30), (int, float))
+                        and not isinstance(body.get("timeout"), bool)
+                        else (_ for _ in ()).throw(
+                            DonkeyLinkError("timeout must be a number")),
+                        body.get("idempotency_key")
+                        if isinstance(body.get("idempotency_key"), str) else None),
+                    "/tasks/get": lambda: agent.task_get(
+                        token, self._str(body, "task_id")),
+                    "/tasks/cancel": lambda: agent.task_cancel(
+                        token, self._str(body, "task_id")),
                     "/mcp/call": lambda: {"result": agent.mcp_call(
-                        token, body["name"], body.get("arguments"))},
+                        token, self._str(body, "name"), body.get("arguments"))},
                 }
-                handler = routes.get(self.path)
-                if not handler:
-                    self._send(404, {"error": "not found"})
-                    return
-                self._send(200, handler())
-            except PermissionDenied as exc:
-                self._send(403, {"error": str(exc)})
-            except (DonkeyLinkError, KeyError, ValueError) as exc:
-                self._send(400, {"error": str(exc)})
+                route = routes.get(path)
+                if not route:
+                    raise DonkeyLinkError("not found")
+                return route()
+
+            self._dispatch(handle)
 
     # Bind loopback only, always. / 永远只绑回环。
     return ThreadingHTTPServer(("127.0.0.1", port), Handler)

@@ -15,8 +15,8 @@ def main() -> None:
                            {"type": "object", "properties": {}},
                            lambda args: {"pong": True})
 
-        # 1) Pairing: code shown locally, confirm machine name, pick preset
-        info = agent.pairing.create_code()
+        # 1) Pairing: preset chosen locally, code shown locally, confirm machine
+        info = agent.pairing.create_code(preset="code")
         print(f"[pair] machine={info['machine_name']} code={info['code']}")
         paired = agent.pairing.confirm(info["code"], "phone", "code",
                                        confirm_machine_name="theking-demo")
@@ -45,7 +45,7 @@ def main() -> None:
             print("[mcp] rug-pull alert / 变脸报警:", exc)
 
         # 5) Read-only device cannot write; kill switch freezes writes
-        info2 = agent.pairing.create_code()
+        info2 = agent.pairing.create_code(preset="readonly")
         ro = agent.pairing.confirm(info2["code"], "viewer", "readonly",
                                    confirm_machine_name="theking-demo")
         try:

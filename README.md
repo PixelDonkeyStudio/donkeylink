@@ -16,22 +16,27 @@ pinning, and a hash-chained audit log. Zero dependencies, Python ≥ 3.10.
 
 - **Pairing** — 6-digit single-use code, 5-minute expiry, machine-name
   confirmation, attempt lockout, token shown once (only its hash is stored),
-  device revocation.
+  device revocation. The preset is chosen locally when the code is created
+  (`serve --preset`, default read-only); the pairing device cannot raise it.
 - **Permission presets** — Read-only / Code / Studio / Owner, enforced per
   scope (`file.write`, `task.run`, `mcp.call`, …). Read-only is the default
   mindset; shell is never available.
 - **File gateway** — one allowlisted workspace: list/read/write/search,
   canonicalized paths, `../` and symlink escape blocked, overwriting an
   existing file needs explicit approval. No delete operation.
-- **Task runner** — allowlisted programs only, argv array (never a shell
-  string), queue, timeout, cancel, output cap, idempotency keys.
+- **Task runner** — allowlisted programs resolved to trusted absolute paths
+  (a same-named workspace executable is rejected), argv array (never a shell
+  string), timeout/cancel/output caps, per-device ownership. Honest scope:
+  allowlisting an interpreter (python) is arbitrary code execution as your
+  user, not a sandbox — grant `task.run` only to trusted devices.
 - **MCP bridge** — allowlisted local tools, definition SHA-256 pinning; if a
   tool's definition changes it is quarantined and an alert is audited
   (rug-pull protection).
 - **Service health** — localhost-only checks for llama.cpp / Ollama /
   ComfyUI / Unity ports.
-- **Safety** — kill switch freezes everything except status; append-only
-  hash-chained audit log with secret redaction.
+- **Safety** — kill switch freezes everything except status and device
+  revocation; append-only hash-chained audit log (tamper-evident, unkeyed)
+  with secret redaction. Cross-reviewed 2026-12-21: 25 tests.
 
 ## Try it (1 minute)
 
