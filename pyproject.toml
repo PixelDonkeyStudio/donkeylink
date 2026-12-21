@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "donkeylink"
-version = "0.3.0"
-description = "DonkeyLink MVP: pairing, scoped permissions, allowlisted files/tasks, MCP bridge. / 配对、权限、白名单文件任务、MCP 桥原型。"
+version = "0.4.0"
+description = "DonkeyLink: QR pairing, scoped permissions, blind-relay E2E remote access. / 扫码配对、权限、盲中继端到端远程。"
 readme = "README.md"
 requires-python = ">=3.10"
 license = { text = "MIT" }

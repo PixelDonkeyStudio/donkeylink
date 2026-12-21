@@ -220,6 +220,7 @@ class DonkeyLinkApp:
         self._button(row, self.t("new_code"),
                      lambda: self.new_pairing_code(self.preset_var.get()),
                      accent=True).pack(side="left")
+        self._qr_canvas(row).pack(side="right", padx=(16, 0))
 
         info = self._card(parent)
         snap = self.controller.snapshot()
@@ -229,7 +230,12 @@ class DonkeyLinkApp:
                             self.t("running") if snap["running"]
                             else self.t("server_error")
                             if getattr(self, "server_error", None)
-                            else self.t("stopped"))):
+                            else self.t("stopped")),
+                           (self.t("relay"),
+                            (self.t("relay_on") if snap["relay"]["connected"]
+                             else self.t("relay_off"))
+                            + (f" · {snap['relay']['url']}"
+                               if snap["relay"]["url"] else ""))):
             line = tk.Frame(info, bg=self.palette["card"])
             line.pack(fill="x", pady=2)
             self._label(line, key, 10, bold=True, bg=self.palette["card"]).pack(side="left")
@@ -242,6 +248,31 @@ class DonkeyLinkApp:
                      self._toggle_kill, danger=not frozen).pack(side="left", padx=(0, 10))
         self._button(actions, self.t("revoke_all"), self._revoke_all).pack(side="left", padx=(0, 10))
         self._button(actions, self.t("scan_now"), self._scan_now).pack(side="left")
+
+    def _qr_canvas(self, parent):
+        """Real QR code (scan with phone camera). / 真二维码，手机扫。"""
+        frame = tk.Frame(parent, bg=self.palette["card"])
+        modules = (self.pairing or {}).get("qr_modules")
+        if modules:
+            scale = 4
+            quiet = 2
+            size = (len(modules) + quiet * 2) * scale
+            canvas = tk.Canvas(frame, width=size, height=size, bg="#ffffff",
+                               highlightthickness=0)
+            for y, row in enumerate(modules):
+                for x, dark in enumerate(row):
+                    if dark:
+                        canvas.create_rectangle(
+                            (x + quiet) * scale, (y + quiet) * scale,
+                            (x + quiet + 1) * scale, (y + quiet + 1) * scale,
+                            fill="#000000", outline="")
+            canvas.pack()
+            self._label(frame, self.t("scan_qr"), 9, muted=True,
+                        bg=self.palette["card"]).pack(pady=(4, 0))
+        else:
+            self._label(frame, self.t("relay_off"), 10, muted=True,
+                        bg=self.palette["card"]).pack()
+        return frame
 
     def _page_devices(self, parent) -> None:
         devices = self.controller.devices()
@@ -343,6 +374,20 @@ class DonkeyLinkApp:
                          for m in SCAN_INTERVALS_MIN],
                         SCAN_INTERVALS_MIN.index(s.scan_interval_minutes),
                         lambda i: self._apply(scan_interval_minutes=SCAN_INTERVALS_MIN[i]))
+        relay_row = tk.Frame(card, bg=self.palette["card"])
+        relay_row.pack(fill="x", pady=6)
+        left = tk.Frame(relay_row, bg=self.palette["card"])
+        left.pack(side="left")
+        self._label(left, self.t("relay"), 11, bold=True,
+                    bg=self.palette["card"]).pack(anchor="w")
+        self._label(left, self.t("relay_hint"), 9, muted=True,
+                    bg=self.palette["card"]).pack(anchor="w")
+        self.relay_var = tk.StringVar(value=s.relay_url)
+        tk.Entry(relay_row, textvariable=self.relay_var, width=34).pack(
+            side="left", padx=(12, 8))
+        self._button(relay_row, self.t("save"),
+                     lambda: self._apply(
+                         relay_url=self.relay_var.get().strip())).pack(side="left")
         self.saved_label = self._label(parent, "", 10, muted=True, bg=self.palette["bg"])
         self.saved_label.pack(anchor="w")
 
@@ -396,9 +441,8 @@ class DonkeyLinkApp:
     # -- actions -------------------------------------------------------------------
     def new_pairing_code(self, preset: str | None = None) -> None:
         self.pairing = self.controller.new_pairing_code(preset)
-        if hasattr(self, "code_label") and self.code_label.winfo_exists():
-            code = self.pairing["code"]
-            self.code_label.configure(text=f"{code[:3]} {code[3:]}")
+        if hasattr(self, "content") and self.page == "dashboard":
+            self._build()
 
     def _apply(self, **changes) -> None:
         self.controller.apply_settings(**changes)

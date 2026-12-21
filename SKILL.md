@@ -5,13 +5,15 @@ description: Pair an AI agent to a local computer with scoped permissions — al
 
 # DonkeyLink MVP / 驴连原型
 
-Prototype agent gateway. Localhost/in-process only; no relay or mesh yet.
-原型网关，仅本机；Relay 与组网未做，禁止把演示服务暴露到网络。
+Agent gateway with blind-relay remote access + E2E encryption + QR
+pairing. No inbound ports; relay sees ciphertext only. Mesh not included.
+带盲中继远程通道、端到端加密与扫码配对的网关。不开入站端口，
+中继只见密文。私有组网未包含。
 
 ## Use / 用法
 
-1. Local side creates a pairing code: `agent.pairing.create_code()`
-   本地生成配对码（6 位、单次、5 分钟）。
+1. Scan the QR code on the desktop, or create a pairing code locally:
+   `agent.pairing.create_code()`（扫桌面二维码，或本地生成 6 位单次码）。
 2. Confirm with machine name + preset (readonly/code/studio/owner).
    确认机器名并选权限预设，拿到只显示一次的令牌。
 3. Call scoped operations with the token: file list/read/write/search,

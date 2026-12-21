@@ -9,22 +9,30 @@
 git clone https://github.com/PixelDonkeyStudio/donkeylink && cd donkeylink && python demo.py
 ```
 
-核心免费开源（MIT）· 零依赖，Python ≥ 3.10 · 55 项测试 ·
+核心免费开源（MIT）· 零依赖，Python ≥ 3.10 · 69 项测试 ·
 默认只读 · 不开端口 · 随时撤销
 
 扫码配对、不开端口、权限你定、随时撤销。
-这是 Agent 网关核心的**可运行原型**：配对、权限预设、白名单文件/任务、
-带防变脸 pinning 的 MCP 桥、哈希链审计日志。零依赖，Python ≥ 3.10。
+可运行的 Agent 网关：二维码配对、权限预设、白名单文件/任务、
+带防变脸 pinning 的 MCP 桥、哈希链审计日志，以及**盲中继 +
+端到端加密远程通道**（X25519 + ChaCha20-Poly1305）。
+零依赖，Python ≥ 3.10。
 
-> 丑话说前面：原型只跑进程内 / 本机回环。托管 Relay、端到端加密、
-> 签名正式安装包、二维码配对、可选私有组网（NetBird/Headscale 编排）
-> 已写进规格但**还没做**。演示服务禁止暴露到局域网/公网。
+> 丑话说前面：远程走你部署的中继（一条命令，或 Cloudflare，
+> 见 [relay_cloudflare/](relay_cloudflare/README.md)）；桌面版默认
+> `https://relay.pixeldonkeystudio.com`。签名正式安装包与可选
+> 私有组网仍在路线图。本机演示服务禁止暴露到局域网/公网。
 
 ## 现在能打的
 
-- **配对** — 6 位单次码、5 分钟过期、机器名确认、尝试锁定、
-  令牌只显示一次（只存哈希）、设备可撤销。权限在本地生成配对码时定死
-  （`serve --preset`，默认只读），配对设备不能提升。
+- **配对** — 扫桌面版二维码（或输入 6 位单次码，5 分钟过期）。
+  机器名确认、尝试锁定、令牌只显示一次（只存哈希）、设备可撤销。
+  权限在本地生成配对码时定死（默认只读），配对设备不能提升。
+- **远程（盲中继 + 端到端加密）** — 电脑只向外长轮询，不开入站端口；
+  手机/AI 客户端连中继。中继只存几分钟密文信封，看不到配对、令牌、
+  文件和任务。令牌绑定设备 X25519 公钥（偷令牌没用），请求防重放，
+  配对重启不丢。手机端是中继托管的网页（扫码→配对→状态/文件）；
+  AI 客户端用命令行/库。
 - **权限预设** — 只看 / 写代码 / 工作室 / 主人全权，按 scope 强制
   （`file.write`、`task.run`、`mcp.call`…）。默认只读思维，永不给 Shell。
 - **文件网关** — 只许一个白名单工作区：列/读/写/搜，路径规范化，
@@ -51,15 +59,19 @@ git clone https://github.com/PixelDonkeyStudio/donkeylink && cd donkeylink && py
   5) **防滥用**：按设备限速、Relay 流量配额（大文件走直连）、
   外部内容永不授权危险动作（主人批准、单次过期）、完全放行
   24 小时内服务端强制到期全设备同时失效、文件写入冲突检测。
-  共 55 项测试。
+  共 69 项测试。
 
 ## 一分钟试跑
 
 ```bash
-python demo.py
+python demo.py                 # 本地网关演示
+python demo_remote.py          # 中继 + 扫码配对 + 远程文件操作
 python -m unittest discover -s tests -v
-PYTHONPATH=src python -m donkeylink serve --workspace . --machine my-pc
-# 用打印的配对码 POST /pair，拿返回的 Bearer 令牌调用
+PYTHONPATH=src python -m donkeylink relay --port 8790        # 盲中继
+PYTHONPATH=src python -m donkeylink serve --workspace . --machine my-pc \
+    --relay-url http://127.0.0.1:8790    # 打印二维码 + 配对链接
+PYTHONPATH=src python -m donkeylink remote pair --payload '<配对链接>' --name Lina
+PYTHONPATH=src python -m donkeylink remote call --method status
 ```
 
 ## 桌面版（真接线，不是样机）
@@ -79,7 +91,8 @@ Linux XDG）、关闭最小化到托盘、通知、完全放行时长（1/8/24 �
 常驻或定时安全扫描。关于页挂官网 https://pixeldonkeystudio.com/ 。
 安装器原型与签名构建脚本在 [installer/](installer/README.md)。
 丑话：未签名原型会触发 SmartScreen/Gatekeeper，绝不关杀软；
-无 pystray 时托盘退化为最小化；仍仅本机回环，Relay/加密/组网在路线图。
+无 pystray 时托盘退化为最小化。总览显示配对二维码与中继连接状态；
+设置 → 中继服务器填盲中继地址（留空 = 仅本机）。
 
 ## 界面语言
 
@@ -91,8 +104,8 @@ Français、Español、Português (Brasil)。
 
 ## 路线图
 
-1. 出站 Relay（只转发密文）+ 端到端加密 + 二维码配对界面
-2. 签名傻瓜安装包（Windows 先行）、托盘、自动更新
+1. 托管中继运营（防滥用、可用性）+ 手机端打磨
+2. 签名傻瓜安装包（Windows 先行）、自动更新
 3. OpenCode 桥接（投任务、worktree、人工 merge）
 4. 可选一键私有组网；macOS/Linux 对齐
 

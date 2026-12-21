@@ -10,24 +10,34 @@ git clone https://github.com/PixelDonkeyStudio/donkeylink && cd donkeylink && py
 ```
 
 Open-source core, free forever (MIT) · Zero dependencies, Python ≥ 3.10 ·
-55 tests · Desktop app · Read-only by default · No open ports · Revoke anytime
+69 tests · Desktop app · Read-only by default · No open ports · Revoke anytime
 
 Scan to pair, no open ports, you set permissions, revoke anytime.
-This is a **working prototype** of the agent gateway core: pairing,
-permission presets, allowlisted files/tasks, MCP bridge with rug-pull
-pinning, and a hash-chained audit log. Zero dependencies, Python ≥ 3.10.
+Working agent gateway: QR pairing, permission presets, allowlisted
+files/tasks, MCP bridge with rug-pull pinning, hash-chained audit log,
+and **remote access through a blind relay with end-to-end encryption**
+(X25519 + ChaCha20-Poly1305). Zero dependencies, Python ≥ 3.10.
 
-> Honest scope: this prototype runs in-process / localhost only. The hosted
-> relay, end-to-end encryption, signed installers, QR UI, and optional
-> private mesh networking (NetBird/Headscale orchestration) are designed in
-> the spec but **not built yet**. Do not expose the demo server to LAN/WAN.
+> Honest scope: remote works through a relay you deploy (one command,
+> or Cloudflare — see [relay_cloudflare/](relay_cloudflare/README.md));
+> the desktop defaults to `https://relay.pixeldonkeystudio.com`.
+> Signed installers and optional private mesh networking are still
+> roadmap. Never expose the localhost demo server to LAN/WAN.
 
 ## What works now
 
-- **Pairing** — 6-digit single-use code, 5-minute expiry, machine-name
-  confirmation, attempt lockout, token shown once (only its hash is stored),
-  device revocation. The preset is chosen locally when the code is created
-  (`serve --preset`, default read-only); the pairing device cannot raise it.
+- **Pairing** — scan the QR code on the desktop (or enter the 6-digit
+  single-use code, 5-minute expiry). Machine-name confirmation, attempt
+  lockout, token shown once (only its hash is stored), device revocation.
+  The preset is chosen locally when the code is created (default
+  read-only); the pairing device cannot raise it.
+- **Remote (blind relay + E2E)** — the PC only makes outbound long-poll
+  connections; the phone/AI client talks to the relay. The relay stores
+  ciphertext envelopes for minutes and cannot read pairings, tokens,
+  files or tasks. Tokens are bound to the device's X25519 key (a stolen
+  token alone is useless), requests are replay-protected, and pairing
+  survives PC restarts. Phone client is a web page served by the relay
+  (scan QR → pair → status/files); AI clients use the CLI/library.
 - **Permission presets** — Read-only / Code / Studio / Owner, enforced per
   scope (`file.write`, `task.run`, `mcp.call`, …). Read-only is the default
   mindset; shell is never available.
@@ -61,15 +71,19 @@ pinning, and a hash-chained audit log. Zero dependencies, Python ≥ 3.10.
   direct), untrusted content never authorizes dangerous actions
   (owner approval, single-use), full-access grants expire server-side
   within 24h on all devices at once, file-write conflict detection.
-  55 tests.
+  69 tests.
 
 ## Try it (1 minute)
 
 ```bash
-python demo.py
+python demo.py                 # local gateway demo
+python demo_remote.py          # relay + QR pairing + remote file ops
 python -m unittest discover -s tests -v
-PYTHONPATH=src python -m donkeylink serve --workspace . --machine my-pc
-# then POST /pair with the printed code, use the returned Bearer token
+PYTHONPATH=src python -m donkeylink relay --port 8790        # blind relay
+PYTHONPATH=src python -m donkeylink serve --workspace . --machine my-pc \
+    --relay-url http://127.0.0.1:8790    # prints QR + pairing payload
+PYTHONPATH=src python -m donkeylink remote pair --payload '<payload>' --name Lina
+PYTHONPATH=src python -m donkeylink remote call --method status
 ```
 
 ## Desktop app (wired, not a mockup)
@@ -92,8 +106,9 @@ minimize-to-tray on close, notifications, full-access duration
 https://pixeldonkeystudio.com/ . Installer prototype + signed-build
 scripts in [installer/](installer/README.md). Honest scope: unsigned
 prototype builds trigger SmartScreen/Gatekeeper — never disable your
-antivirus; tray falls back to minimize without pystray; still
-localhost-only, relay/E2E/mesh remain roadmap.
+antivirus; tray falls back to minimize without pystray. Dashboard shows
+the pairing QR code and relay connection status; Settings → Relay server
+sets the blind-relay URL (empty = local only).
 
 ## Interface languages
 
@@ -105,7 +120,7 @@ Light, or Dark — the whole interface switches and your choice is remembered.
 
 ## Roadmap
 
-1. Outbound relay (blind, ciphertext only) + E2E encryption + QR pairing UI
+1. Hosted relay operations (abuse limits, uptime) + mobile polish
 2. Code-signing certificate + notarization for the installer, auto-update
 3. OpenCode bridge (dispatch tasks, worktrees, human merge)
 4. Optional one-click private mesh; macOS/Linux parity

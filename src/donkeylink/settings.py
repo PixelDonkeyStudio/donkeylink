@@ -53,6 +53,9 @@ class Settings:
     machine_name: str = field(default_factory=lambda: socket.gethostname() or "donkey-pc")
     workspace: str = ""                # empty = ~/DonkeyLink workspace
     port: int = 8765
+    # Blind relay for remote access (ciphertext only). Empty = local only.
+    # 盲中继地址（只转密文）；空 = 仅本机。
+    relay_url: str = "https://relay.pixeldonkeystudio.com"
 
     def validate(self) -> "Settings":
         """Clamp/repair every field in place; never raise on bad input."""
@@ -84,6 +87,14 @@ class Settings:
             self.port = 8765
         if not (1024 <= self.port <= 65535):
             self.port = 8765
+        if not isinstance(self.relay_url, str):
+            self.relay_url = ""
+        self.relay_url = self.relay_url.strip().rstrip("/")[:300]
+        if self.relay_url and not self.relay_url.startswith(
+                ("https://", "http://127.0.0.1", "http://localhost")):
+            # Plain HTTP relays would leak metadata + pairing fragments
+            # over the network; HTTPS only except loopback testing.
+            self.relay_url = ""
         return self
 
     @property

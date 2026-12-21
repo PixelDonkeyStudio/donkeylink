@@ -1,7 +1,8 @@
-"""DonkeyLink MVP core: pairing, permissions, files, tasks, MCP bridge, audit.
+"""DonkeyLink core: pairing, permissions, files, tasks, MCP bridge, audit.
 
-Prototype only. Localhost / in-process. No relay, no mesh, no E2E yet.
-Zero dependencies, Python >= 3.10, standard library only.
+Zero dependencies, Python >= 3.10, standard library only. Remote access
+goes through the blind relay + E2E envelopes in relay.py; the localhost
+HTTP server in server.py remains a local demo surface.
 
 Security notes (cross-review 2026-12-21):
 - The pairing preset is chosen locally when the code is created; the
@@ -182,6 +183,10 @@ class Device:
     # the countdown is enforced server-side on every device at once,
     # not just shown in one UI. / 授权到期：完全放行必过期，全设备同时失效。
     expires_at: float | None = None
+    # X25519 public key (base64url) for remote E2E devices; the bearer
+    # token alone is not enough over the relay, it must come from this key.
+    # 远程设备公钥：令牌必须来自这把钥匙，偷令牌没用。
+    public_key: str | None = None
 
     @property
     def scopes(self) -> frozenset[str]:
@@ -205,6 +210,15 @@ class PairingManager:
         self._pending: dict | None = None
         self.devices: dict[str, Device] = {}
         self._lock = threading.Lock()
+        # Persistence hook (remote identity/devices survive restarts).
+        self.on_change = None
+
+    def _changed(self) -> None:
+        if self.on_change is not None:
+            try:
+                self.on_change()
+            except Exception:
+                pass  # persistence failure must not break pairing
 
     def create_code(self, ttl_seconds: float = 300,
                     preset: str = "readonly",
@@ -241,7 +255,8 @@ class PairingManager:
                 "expires_in": ttl, "preset": preset, "grant_seconds": grant}
 
     def confirm(self, code: str, device_name: str, preset: str | None = None,
-                confirm_machine_name: str = "") -> dict:
+                confirm_machine_name: str = "",
+                public_key: str | None = None) -> dict:
         if not isinstance(device_name, str) or not device_name.strip() \
                 or len(device_name) > 128:
             raise DonkeyLinkError("bad device name / 设备名无效")
@@ -281,8 +296,10 @@ class PairingManager:
             device = Device(
                 device_id=uuid.uuid4().hex, name=device_name,
                 preset=bound_preset, token_hash=_sha256_text(token),
-                expires_at=(self.clock() + grant) if grant else None)
+                expires_at=(self.clock() + grant) if grant else None,
+                public_key=public_key)
             self.devices[device.device_id] = device
+        self._changed()
         self.audit.append("pairing.confirmed", device_name,
                           {"device_id": device.device_id, "preset": bound_preset,
                            "expires_at": device.expires_at})
@@ -305,6 +322,7 @@ class PairingManager:
                         device.revoked = True
                     self.audit.append("device.grant_expired", device.name,
                                       {"device_id": device.device_id})
+                    self._changed()
                     return None
                 return device
         return None
@@ -315,6 +333,7 @@ class PairingManager:
             if not device:
                 return False
             device.revoked = True
+        self._changed()
         self.audit.append("device.revoked", actor, {"device_id": device_id})
         return True
 
@@ -328,6 +347,7 @@ class PairingManager:
                     device.revoked = True
                     count += 1
             self._pending = None
+        self._changed()
         self.audit.append("device.revoke_all", actor, {"revoked": count})
         return count
 

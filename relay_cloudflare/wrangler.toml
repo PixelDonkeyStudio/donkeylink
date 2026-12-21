@@ -1,0 +1,16 @@
+name = "donkeylink-relay"
+main = "worker.js"
+compatibility_date = "2026-01-01"
+
+# Custom domain: relay.pixeldonkeystudio.com (zone must be on Cloudflare).
+# Uncomment after adding the DNS record, or deploy on *.workers.dev first
+# and set that URL in DonkeyLink Settings -> Relay server.
+# routes = [{ pattern = "relay.pixeldonkeystudio.com", custom_domain = true }]
+
+[[durable_objects.bindings]]
+name = "RELAY"
+class_name = "RelayChannel"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["RelayChannel"]

@@ -1,12 +1,12 @@
-"""Desktop controller: wires settings + Agent + localhost server + scans.
+"""Desktop controller: settings + Agent + localhost server + relay + scans.
 
 Headless-testable: the Tk window (app.py) is a thin view over this class,
 and tests drive the controller directly. / 桌面控制器：设置、Agent、本地
 服务、扫描调度全接线；窗口只是薄视图，测试直接测控制器。
 
-Honest scope: still localhost-only prototype. No relay/E2E/mesh yet —
-the pairing code is shown on the local screen and the client connects
-to 127.0.0.1. Do not expose the port.
+Remote access: outbound blind-relay connector (relay.py) with E2E
+envelopes and QR pairing; no inbound ports. The localhost HTTP server
+remains for local clients only. Do not expose its port.
 """
 from __future__ import annotations
 
@@ -16,6 +16,8 @@ from pathlib import Path
 
 from .autostart import Autostart
 from .core import PRESET_LABELS, Agent
+from .qr import encode_qr
+from .relay import AgentConnector
 from .server import make_server
 from .settings import Settings, SettingsStore, default_config_dir
 
@@ -106,6 +108,7 @@ class DesktopController:
         self._server = None
         self._server_thread: threading.Thread | None = None
         self.paused = False
+        self.connector: AgentConnector | None = None
         self._build_agent()
         self.scanner = ScanScheduler(self)
 
@@ -121,6 +124,14 @@ class DesktopController:
         audit_path = self.store.path.parent / "audit.jsonl"
         self.agent = Agent(workspace, machine_name=s.machine_name,
                            audit_path=audit_path)
+        # Remote connector (identity/devices persist next to settings).
+        if self.connector is not None:
+            self.connector.stop()
+            self.connector = None
+        if s.relay_url:
+            self.connector = AgentConnector(
+                self.agent, s.relay_url,
+                self.store.path.parent / "remote_state.json")
         # Built-in MCP demo tool so the bridge is visibly wired.
         self.agent.mcp.register(
             "ping", "Health ping / 健康检查",
@@ -140,6 +151,12 @@ class DesktopController:
                 self.scanner.start()
             else:
                 self.scanner.stop()
+        if new.relay_url != old.get("relay_url", ""):
+            was_running = self.is_running
+            self.stop_server()
+            self._build_agent()
+            if was_running:
+                self.start_server()
         if (new.machine_name, new.workspace) != (old["machine_name"], old["workspace"]):
             was_running = self.is_running
             self.stop_server()
@@ -166,6 +183,9 @@ class DesktopController:
     def start_server(self) -> int:
         if self._server is not None:
             return self.port
+        # Relay first: remote must work even if the local port is busy.
+        if self.connector is not None:
+            self.connector.start()
         self._server = make_server(self.agent, self.settings.port)
         self._server_thread = threading.Thread(
             target=self._server.serve_forever, daemon=True,
@@ -173,10 +193,14 @@ class DesktopController:
         self._server_thread.start()
         self.paused = False
         self.scanner.start()
+        if self.connector is not None:
+            self.connector.start()
         return self.port
 
     def stop_server(self) -> None:
         self.scanner.stop()
+        if self.connector is not None:
+            self.connector.stop()
         server, self._server = self._server, None
         if server is not None:
             server.shutdown()
@@ -195,8 +219,16 @@ class DesktopController:
         preset = preset or self.settings.default_preset
         grant = (self.settings.full_access_hours * 3600
                  if preset == "owner" else None)
-        return self.agent.pairing.create_code(preset=preset,
-                                              grant_seconds=grant)
+        pairing = self.agent.pairing.create_code(preset=preset,
+                                                  grant_seconds=grant)
+        if self.connector is not None:
+            # QR carries relay + channel + agent key + one-time secret;
+            # scanning it is the pairing. / 扫码即配对。
+            pairing["qr_payload"] = self.connector.pairing_payload(pairing)
+            qr = encode_qr(pairing["qr_payload"])
+            pairing["qr_modules"] = qr.modules
+            pairing["qr_version"] = qr.version
+        return pairing
 
     def devices(self) -> list[dict]:
         now = time.time()
@@ -283,4 +315,11 @@ class DesktopController:
             "last_scan_at": self.scanner.last_scan_at,
             "recovery_remaining": self.agent.recovery.remaining,
             "settings": self.settings.to_dict(),
+            "relay": {
+                "url": self.settings.relay_url,
+                "connected": bool(self.connector and self.connector.connected),
+                "error": self.connector.last_error if self.connector else "",
+                "channel_id": self.connector.channel_id
+                if self.connector else "",
+            },
         }
