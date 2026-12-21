@@ -237,5 +237,21 @@ class CrossReviewDesktopTests(unittest.TestCase):
             self.assertTrue((innocent / "keep.txt").exists())
 
 
+class LogoTests(unittest.TestCase):
+    def test_tray_donkey_logo_image(self):
+        try:
+            import PIL  # noqa: F401
+        except ImportError:
+            self.skipTest("Pillow not installed")
+        from donkeylink.tray import Tray
+        tray = Tray(lambda: None, lambda: None, lambda: None, {})
+        image = tray._make_image()
+        self.assertEqual(image.size, (64, 64))
+        self.assertEqual(image.mode, "RGBA")
+        # Ears/muzzle drawn: not a blank purple square.
+        colors = {px for px in image.getdata()}
+        self.assertGreater(len(colors), 4)
+
+
 if __name__ == "__main__":
     unittest.main()

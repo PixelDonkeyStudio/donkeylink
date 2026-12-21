@@ -9,7 +9,7 @@
 git clone https://github.com/PixelDonkeyStudio/donkeylink && cd donkeylink && python demo.py
 ```
 
-核心免费开源（MIT）· 零依赖，Python ≥ 3.10 · 53 项测试 ·
+核心免费开源（MIT）· 零依赖，Python ≥ 3.10 · 54 项测试 ·
 默认只读 · 不开端口 · 随时撤销
 
 扫码配对、不开端口、权限你定、随时撤销。
@@ -51,7 +51,7 @@ git clone https://github.com/PixelDonkeyStudio/donkeylink && cd donkeylink && py
   5) **防滥用**：按设备限速、Relay 流量配额（大文件走直连）、
   外部内容永不授权危险动作（主人批准、单次过期）、完全放行
   24 小时内服务端强制到期全设备同时失效、文件写入冲突检测。
-  共 53 项测试。
+  共 54 项测试。
 
 ## 一分钟试跑
 

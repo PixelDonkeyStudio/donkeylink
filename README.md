@@ -10,7 +10,7 @@ git clone https://github.com/PixelDonkeyStudio/donkeylink && cd donkeylink && py
 ```
 
 Open-source core, free forever (MIT) · Zero dependencies, Python ≥ 3.10 ·
-53 tests · Desktop app · Read-only by default · No open ports · Revoke anytime
+54 tests · Desktop app · Read-only by default · No open ports · Revoke anytime
 
 Scan to pair, no open ports, you set permissions, revoke anytime.
 This is a **working prototype** of the agent gateway core: pairing,
@@ -61,7 +61,7 @@ pinning, and a hash-chained audit log. Zero dependencies, Python ≥ 3.10.
   direct), untrusted content never authorizes dangerous actions
   (owner approval, single-use), full-access grants expire server-side
   within 24h on all devices at once, file-write conflict detection.
-  53 tests.
+  54 tests.
 
 ## Try it (1 minute)
 

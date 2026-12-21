@@ -146,6 +146,7 @@ class DonkeyLinkApp:
 
         header = tk.Frame(self.root, bg=p["panel"], padx=20, pady=14)
         header.pack(fill="x")
+        self._logo(header).pack(side="left", padx=(0, 14))
         left = tk.Frame(header, bg=p["panel"])
         left.pack(side="left")
         self._label(left, "DonkeyLink", 22, bold=True).pack(anchor="w")
@@ -177,6 +178,27 @@ class DonkeyLinkApp:
         self.content.pack(side="left", fill="both", expand=True)
         getattr(self, f"_page_{self.page}")(self.content)
         self._refresh_status()
+
+    def _logo(self, parent):
+        """Donkey head logo, drawn (no binary asset needed). / 驴头 Logo。"""
+        p = self.palette
+        canvas = tk.Canvas(parent, width=54, height=54, bg=p["panel"],
+                           highlightthickness=0)
+        grey, dark, cream, pink = "#cbcde0", "#464860", "#f5f0e6", "#f4acb7"
+        canvas.create_rectangle(2, 2, 52, 52, fill=p["accent"], outline="")
+        canvas.create_polygon(17, 22, 11, 4, 20, 7, 23, 20, fill=grey, outline="")
+        canvas.create_polygon(37, 22, 43, 4, 34, 7, 31, 20, fill=grey, outline="")
+        canvas.create_polygon(17, 19, 14, 8, 19, 10, 20, 18, fill=pink, outline="")
+        canvas.create_polygon(37, 19, 40, 8, 35, 10, 34, 18, fill=pink, outline="")
+        canvas.create_oval(14, 15, 40, 44, fill=grey, outline="")
+        canvas.create_oval(19, 32, 35, 48, fill=cream, outline="")
+        canvas.create_oval(20, 25, 24, 30, fill=dark, outline="")
+        canvas.create_oval(30, 25, 34, 30, fill=dark, outline="")
+        canvas.create_oval(23, 40, 25.5, 43.5, fill=dark, outline="")
+        canvas.create_oval(28.5, 40, 31, 43.5, fill=dark, outline="")
+        canvas.create_polygon(23, 17, 27, 11, 31, 17, 29, 20, 25, 20,
+                              fill=dark, outline="")
+        return canvas
 
     def _goto(self, page: str) -> None:
         self.page = page
