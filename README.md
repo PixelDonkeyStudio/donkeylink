@@ -10,7 +10,7 @@ git clone https://github.com/PixelDonkeyStudio/donkeylink && cd donkeylink && py
 ```
 
 Open-source core, free forever (MIT) · Zero dependencies, Python ≥ 3.10 ·
-37 tests · Read-only by default · No open ports · Revoke anytime
+53 tests · Desktop app · Read-only by default · No open ports · Revoke anytime
 
 Scan to pair, no open ports, you set permissions, revoke anytime.
 This is a **working prototype** of the agent gateway core: pairing,
@@ -61,7 +61,7 @@ pinning, and a hash-chained audit log. Zero dependencies, Python ≥ 3.10.
   direct), untrusted content never authorizes dangerous actions
   (owner approval, single-use), full-access grants expire server-side
   within 24h on all devices at once, file-write conflict detection.
-  37 tests.
+  53 tests.
 
 ## Try it (1 minute)
 
@@ -71,6 +71,29 @@ python -m unittest discover -s tests -v
 PYTHONPATH=src python -m donkeylink serve --workspace . --machine my-pc
 # then POST /pair with the printed code, use the returned Bearer token
 ```
+
+## Desktop app (wired, not a mockup)
+
+```bash
+PYTHONPATH=src python -m donkeylink app        # desktop window
+python installer/install.py                    # foolproof per-user install
+pip install "donkeylink[desktop]"              # tray support (pystray+Pillow)
+```
+
+Real window over the real backend: pairing code + preset picker, devices
+with revoke, approval inbox, service health, audit log, kill switch,
+full-access red countdown banner with revoke, recovery codes, diagnostic
+bundle. Settings are persisted and applied live — appearance
+System/Light/Dark, interface language (English default; 简体中文, 日本語,
+한국어, Français, Español, Português (Brasil) — whole UI switches),
+start-at-login (Windows Run key / macOS LaunchAgent / Linux XDG),
+minimize-to-tray on close, notifications, full-access duration
+(1h/8h/24h), resident or scheduled security scan. About links
+https://pixeldonkeystudio.com/ . Installer prototype + signed-build
+scripts in [installer/](installer/README.md). Honest scope: unsigned
+prototype builds trigger SmartScreen/Gatekeeper — never disable your
+antivirus; tray falls back to minimize without pystray; still
+localhost-only, relay/E2E/mesh remain roadmap.
 
 ## Interface languages
 
@@ -83,7 +106,7 @@ Light, or Dark — the whole interface switches and your choice is remembered.
 ## Roadmap
 
 1. Outbound relay (blind, ciphertext only) + E2E encryption + QR pairing UI
-2. Signed foolproof installers (Windows first), tray app, auto-update
+2. Code-signing certificate + notarization for the installer, auto-update
 3. OpenCode bridge (dispatch tasks, worktrees, human merge)
 4. Optional one-click private mesh; macOS/Linux parity
 

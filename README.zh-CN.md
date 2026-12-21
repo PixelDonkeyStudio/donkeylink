@@ -9,7 +9,7 @@
 git clone https://github.com/PixelDonkeyStudio/donkeylink && cd donkeylink && python demo.py
 ```
 
-核心免费开源（MIT）· 零依赖，Python ≥ 3.10 · 37 项测试 ·
+核心免费开源（MIT）· 零依赖，Python ≥ 3.10 · 53 项测试 ·
 默认只读 · 不开端口 · 随时撤销
 
 扫码配对、不开端口、权限你定、随时撤销。
@@ -17,7 +17,7 @@ git clone https://github.com/PixelDonkeyStudio/donkeylink && cd donkeylink && py
 带防变脸 pinning 的 MCP 桥、哈希链审计日志。零依赖，Python ≥ 3.10。
 
 > 丑话说前面：原型只跑进程内 / 本机回环。托管 Relay、端到端加密、
-> 签名安装包、二维码界面、可选私有组网（NetBird/Headscale 编排）
+> 签名正式安装包、二维码配对、可选私有组网（NetBird/Headscale 编排）
 > 已写进规格但**还没做**。演示服务禁止暴露到局域网/公网。
 
 ## 现在能打的
@@ -51,7 +51,7 @@ git clone https://github.com/PixelDonkeyStudio/donkeylink && cd donkeylink && py
   5) **防滥用**：按设备限速、Relay 流量配额（大文件走直连）、
   外部内容永不授权危险动作（主人批准、单次过期）、完全放行
   24 小时内服务端强制到期全设备同时失效、文件写入冲突检测。
-  共 37 项测试。
+  共 53 项测试。
 
 ## 一分钟试跑
 
@@ -61,6 +61,25 @@ python -m unittest discover -s tests -v
 PYTHONPATH=src python -m donkeylink serve --workspace . --machine my-pc
 # 用打印的配对码 POST /pair，拿返回的 Bearer 令牌调用
 ```
+
+## 桌面版（真接线，不是样机）
+
+```bash
+PYTHONPATH=src python -m donkeylink app        # 桌面窗口
+python installer/install.py                    # 傻瓜式每用户安装
+pip install "donkeylink[desktop]"              # 托盘支持（pystray+Pillow）
+```
+
+真窗口接真后端：配对码+权限选择、设备列表撤销、审批收件箱、服务探活、
+审计日志、紧急冻结、完全放行红色倒计时横幅+收回授权、恢复码、诊断包。
+设置持久化并实时生效——外观跟随系统/白天/夜晚、界面语言（默认英语；
+简体中文、日本語、한국어、Français、Español、Português (Brasil)，
+全界面切换）、开机自启（Windows Run 注册表 / macOS LaunchAgent /
+Linux XDG）、关闭最小化到托盘、通知、完全放行时长（1/8/24 小时）、
+常驻或定时安全扫描。关于页挂官网 https://pixeldonkeystudio.com/ 。
+安装器原型与签名构建脚本在 [installer/](installer/README.md)。
+丑话：未签名原型会触发 SmartScreen/Gatekeeper，绝不关杀软；
+无 pystray 时托盘退化为最小化；仍仅本机回环，Relay/加密/组网在路线图。
 
 ## 界面语言
 
