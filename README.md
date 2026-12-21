@@ -41,3 +41,8 @@ DonkeyLink 目前是原型 / MVP。请仔细检查你授予的权限，不要把
 ## 许可证
 
 MIT——见 [LICENSE](LICENSE)。
+## Demo & download / 演示与下载
+
+- Demo / 演示: https://huggingface.co/spaces/PixelDonkeyStudio/donkeylink
+- Patreon Shop (CA$5, one-time): https://www.patreon.com/PixelDonkeyStudio/posts/donkeylink-mvp-178973544
+- Agensi: US$4.99 listing submitted for review / 已提交审核
