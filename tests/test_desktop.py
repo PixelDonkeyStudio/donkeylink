@@ -251,10 +251,19 @@ class LogoTests(unittest.TestCase):
         image = tray._make_image()
         self.assertEqual(image.size, (64, 64))
         self.assertEqual(image.mode, "RGBA")
-        # Ears/muzzle drawn: not a blank purple square.
+        # Studio pixel donkey: green background corner, brown donkey centre.
+        corner = image.getpixel((2, 2))
+        self.assertGreater(corner[1], corner[0] + 30)  # green-dominant
+        self.assertGreater(corner[1], corner[2] + 30)
         get = getattr(image, "get_flattened_data", image.getdata)
         colors = set(get())
-        self.assertGreater(len(colors), 4)
+        self.assertGreater(len(colors), 20)
+
+    def test_embedded_studio_logo_png(self):
+        from donkeylink.logo import logo_png_bytes
+        data = logo_png_bytes()
+        self.assertTrue(data.startswith(b"\x89PNG\r\n\x1a\n"))
+        self.assertGreater(len(data), 5000)
 
 
 if __name__ == "__main__":
