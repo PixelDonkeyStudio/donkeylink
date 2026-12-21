@@ -253,9 +253,11 @@ class TestCrossReviewRegressions(Base):
     def test_task_ownership_and_idempotency_scope(self):
         a = self.pair("code", "a")
         b = self.pair("code", "b")
-        sub = self.agent.task_submit(a["token"], ["echo", "hi"],
+        # sys.executable, not echo: Windows has no echo.exe (theking).
+        argv = [sys.executable, "-c", "print('hi')"]
+        sub = self.agent.task_submit(a["token"], argv,
                                      idempotency_key="same")
-        other = self.agent.task_submit(b["token"], ["echo", "hi"],
+        other = self.agent.task_submit(b["token"], argv,
                                        idempotency_key="same")
         self.assertNotEqual(sub["task_id"], other["task_id"])
         with self.assertRaises(PermissionDenied):
