@@ -1,6 +1,16 @@
-# DonkeyLink 原型 — 让 AI 安全指挥你的本地电脑
+# DonkeyLink — All-in-One 本地 AI
 
-[English](README.md)
+**让 AI 安全指挥你的本地电脑。扫码即连，剩下的它自己配。**
+[English](README.md) · [官方网站](https://pixeldonkeystudio.com/)
+
+![DonkeyLink 演示：配对、逃逸被拦、MCP 变脸报警、一键冻结、审计通过](assets/demo.svg)
+
+```bash
+git clone https://github.com/PixelDonkeyStudio/donkeylink && cd donkeylink && python demo.py
+```
+
+核心免费开源（MIT）· 零依赖，Python ≥ 3.10 · 37 项测试 ·
+默认只读 · 不开端口 · 随时撤销
 
 扫码配对、不开端口、权限你定、随时撤销。
 这是 Agent 网关核心的**可运行原型**：配对、权限预设、白名单文件/任务、

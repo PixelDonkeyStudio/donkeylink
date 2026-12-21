@@ -1,6 +1,16 @@
-# DonkeyLink MVP — let AI safely command your local computer
+# DonkeyLink — All-in-One Local AI
 
-[中文说明](README.zh-CN.md)
+**Let AI safely command your local computer. Scan once, it sets itself up.**
+[中文说明](README.zh-CN.md) · [Website](https://pixeldonkeystudio.com/)
+
+![DonkeyLink demo: pairing, blocked path escape, MCP rug-pull alert, kill switch, audit OK](assets/demo.svg)
+
+```bash
+git clone https://github.com/PixelDonkeyStudio/donkeylink && cd donkeylink && python demo.py
+```
+
+Open-source core, free forever (MIT) · Zero dependencies, Python ≥ 3.10 ·
+37 tests · Read-only by default · No open ports · Revoke anytime
 
 Scan to pair, no open ports, you set permissions, revoke anytime.
 This is a **working prototype** of the agent gateway core: pairing,

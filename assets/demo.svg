@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="540" viewBox="0 0 960 540" role="img" aria-label="DonkeyLink demo: pairing, blocked escape, rug-pull alert, kill switch, audit OK">
+<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0d0a20"/><stop offset="1" stop-color="#2a1660"/></linearGradient></defs>
+<rect width="960" height="540" fill="url(#g)"/>
+<rect x="40" y="36" width="880" height="386" rx="18" fill="#12121c" stroke="#5a46c8" stroke-width="2"/>
+<circle cx="70" cy="64" r="8" fill="#ff5f56"/><circle cx="98" cy="64" r="8" fill="#ffbd2e"/><circle cx="126" cy="64" r="8" fill="#27c93f"/>
+<text x="160" y="70" font-family="monospace" font-size="17" fill="#aaaac8">DonkeyLink — python demo.py</text>
+<g opacity="0"><animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.04;0.96;1" begin="0s" dur="3s" repeatCount="indefinite" fill="freeze"/>
+<text x="70" y="215" font-family="sans-serif" font-size="64" font-weight="bold" fill="#fff">DonkeyLink</text>
+<text x="72" y="265" font-family="sans-serif" font-size="30" font-weight="bold" fill="#8c78ff">All-in-One Local AI</text>
+<text x="72" y="310" font-family="sans-serif" font-size="19" fill="#d2d2e6">Let AI safely command your local computer.</text>
+<text x="72" y="345" font-family="sans-serif" font-size="22" fill="#d2d2e6">让 AI 安全指挥你的本地电脑 · 核心免费开源</text>
+<text x="40" y="472" font-family="sans-serif" font-size="29" font-weight="bold" fill="#fff">All-in-One Local AI. Scan once, it sets itself up.</text>
+<text x="40" y="512" font-family="sans-serif" font-size="23" fill="#a096ff">扫码即连，剩下的它自己配</text></g>
+<g opacity="0"><animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.04;0.96;1" begin="3s" dur="3s" repeatCount="indefinite" fill="freeze"/>
+<text x="66" y="118" font-family="monospace" font-size="16" fill="#e1e1f0">[pair] machine=theking-demo code=••••••</text>
+<text x="66" y="148" font-family="monospace" font-size="16" fill="#e1e1f0">[pair] OK preset=code scopes=10</text>
+<text x="40" y="472" font-family="sans-serif" font-size="29" font-weight="bold" fill="#fff">Pair locally. Permissions are set on your PC.</text>
+<text x="40" y="512" font-family="sans-serif" font-size="23" fill="#a096ff">本地配对，权限在本机定死</text></g>
+<g opacity="0"><animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.04;0.96;1" begin="6s" dur="3s" repeatCount="indefinite" fill="freeze"/>
+<text x="66" y="118" font-family="monospace" font-size="16" fill="#e1e1f0">[pair] machine=theking-demo code=••••••</text>
+<text x="66" y="148" font-family="monospace" font-size="16" fill="#e1e1f0">[pair] OK preset=code scopes=10</text>
+<text x="66" y="178" font-family="monospace" font-size="16" fill="#e1e1f0">[file] write: {&#x27;path&#x27;: &#x27;hello.txt&#x27;, &#x27;bytes&#x27;: 13, &#x27;overwrote&#x27;: False}</text>
+<text x="66" y="208" font-family="monospace" font-size="16" fill="#e1e1f0">[file] read: hello donkey</text>
+<text x="66" y="238" font-family="monospace" font-size="16" fill="#78ffaa">[file] escape blocked: path escapes workspace</text>
+<text x="40" y="472" font-family="sans-serif" font-size="29" font-weight="bold" fill="#fff">Workspace only. Path escape blocked.</text>
+<text x="40" y="512" font-family="sans-serif" font-size="23" fill="#a096ff">只许工作区，逃逸直接拦</text></g>
+<g opacity="0"><animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.04;0.96;1" begin="9s" dur="3s" repeatCount="indefinite" fill="freeze"/>
+<text x="66" y="118" font-family="monospace" font-size="16" fill="#e1e1f0">[pair] machine=theking-demo code=••••••</text>
+<text x="66" y="148" font-family="monospace" font-size="16" fill="#e1e1f0">[pair] OK preset=code scopes=10</text>
+<text x="66" y="178" font-family="monospace" font-size="16" fill="#e1e1f0">[file] write: {&#x27;path&#x27;: &#x27;hello.txt&#x27;, &#x27;bytes&#x27;: 13, &#x27;overwrote&#x27;: False}</text>
+<text x="66" y="208" font-family="monospace" font-size="16" fill="#e1e1f0">[file] read: hello donkey</text>
+<text x="66" y="238" font-family="monospace" font-size="16" fill="#78ffaa">[file] escape blocked: path escapes workspace</text>
+<text x="66" y="268" font-family="monospace" font-size="16" fill="#e1e1f0">[task] status=done returncode=0 stdout=&#x27;task ok&#x27;</text>
+<text x="66" y="298" font-family="monospace" font-size="16" fill="#e1e1f0">[mcp] call ping: {&#x27;pong&#x27;: True}</text>
+<text x="66" y="328" font-family="monospace" font-size="16" fill="#78ffaa">[mcp] rug-pull alert: definition changed, quarantined: ping</text>
+<text x="40" y="472" font-family="sans-serif" font-size="29" font-weight="bold" fill="#fff">Allowlisted tasks. MCP rug-pull quarantined.</text>
+<text x="40" y="512" font-family="sans-serif" font-size="23" fill="#a096ff">任务白名单，MCP 变脸即隔离</text></g>
+<g opacity="0"><animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.04;0.96;1" begin="12s" dur="3s" repeatCount="indefinite" fill="freeze"/>
+<text x="66" y="118" font-family="monospace" font-size="16" fill="#e1e1f0">[pair] OK preset=code scopes=10</text>
+<text x="66" y="148" font-family="monospace" font-size="16" fill="#e1e1f0">[file] write: {&#x27;path&#x27;: &#x27;hello.txt&#x27;, &#x27;bytes&#x27;: 13, &#x27;overwrote&#x27;: False}</text>
+<text x="66" y="178" font-family="monospace" font-size="16" fill="#e1e1f0">[file] read: hello donkey</text>
+<text x="66" y="208" font-family="monospace" font-size="16" fill="#78ffaa">[file] escape blocked: path escapes workspace</text>
+<text x="66" y="238" font-family="monospace" font-size="16" fill="#e1e1f0">[task] status=done returncode=0 stdout=&#x27;task ok&#x27;</text>
+<text x="66" y="268" font-family="monospace" font-size="16" fill="#e1e1f0">[mcp] call ping: {&#x27;pong&#x27;: True}</text>
+<text x="66" y="298" font-family="monospace" font-size="16" fill="#78ffaa">[mcp] rug-pull alert: definition changed, quarantined: ping</text>
+<text x="66" y="328" font-family="monospace" font-size="16" fill="#78ffaa">[perm] readonly write blocked: missing scope: file.write</text>
+<text x="66" y="358" font-family="monospace" font-size="16" fill="#78ffaa">[kill] frozen: agent frozen (kill switch)</text>
+<text x="40" y="472" font-family="sans-serif" font-size="29" font-weight="bold" fill="#fff">Read-only can&#x27;t write. One switch freezes all.</text>
+<text x="40" y="512" font-family="sans-serif" font-size="23" fill="#a096ff">只读不能写，一键全冻结</text></g>
+<g opacity="0"><animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.04;0.96;1" begin="15s" dur="3s" repeatCount="indefinite" fill="freeze"/>
+<text x="66" y="118" font-family="monospace" font-size="16" fill="#e1e1f0">[task] status=done returncode=0 stdout=&#x27;task ok&#x27;</text>
+<text x="66" y="148" font-family="monospace" font-size="16" fill="#e1e1f0">[mcp] call ping: {&#x27;pong&#x27;: True}</text>
+<text x="66" y="178" font-family="monospace" font-size="16" fill="#78ffaa">[mcp] rug-pull alert: definition changed, quarantined: ping</text>
+<text x="66" y="208" font-family="monospace" font-size="16" fill="#78ffaa">[perm] readonly write blocked: missing scope: file.write</text>
+<text x="66" y="238" font-family="monospace" font-size="16" fill="#78ffaa">[kill] frozen: agent frozen (kill switch)</text>
+<text x="66" y="268" font-family="monospace" font-size="16" fill="#e1e1f0">[safeguard] recovery codes made: 8 (shown once, stored offline)</text>
+<text x="66" y="298" font-family="monospace" font-size="16" fill="#e1e1f0">[safeguard] offline queue pending: 1 reconnect delay: 0.99 s</text>
+<text x="66" y="328" font-family="monospace" font-size="16" fill="#e1e1f0">[safeguard] unsigned installer ok? False</text>
+<text x="66" y="358" font-family="monospace" font-size="16" fill="#78ffaa">[safeguard] recovery used, revoked: 3 frozen: True</text>
+<text x="40" y="472" font-family="sans-serif" font-size="29" font-weight="bold" fill="#fff">Recovery, rollback, reconnect, AV trust, abuse guard.</text>
+<text x="40" y="512" font-family="sans-serif" font-size="23" fill="#a096ff">恢复 / 回滚 / 重连 / 杀软信任 / 防滥用</text></g>
+<g opacity="0"><animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.04;0.96;1" begin="18s" dur="3s" repeatCount="indefinite" fill="freeze"/>
+<text x="66" y="118" font-family="monospace" font-size="16" fill="#78ffaa">[mcp] rug-pull alert: definition changed, quarantined: ping</text>
+<text x="66" y="148" font-family="monospace" font-size="16" fill="#78ffaa">[perm] readonly write blocked: missing scope: file.write</text>
+<text x="66" y="178" font-family="monospace" font-size="16" fill="#78ffaa">[kill] frozen: agent frozen (kill switch)</text>
+<text x="66" y="208" font-family="monospace" font-size="16" fill="#e1e1f0">[safeguard] recovery codes made: 8 (shown once, stored offline)</text>
+<text x="66" y="238" font-family="monospace" font-size="16" fill="#e1e1f0">[safeguard] offline queue pending: 1 reconnect delay: 0.99 s</text>
+<text x="66" y="268" font-family="monospace" font-size="16" fill="#e1e1f0">[safeguard] unsigned installer ok? False</text>
+<text x="66" y="298" font-family="monospace" font-size="16" fill="#78ffaa">[safeguard] recovery used, revoked: 3 frozen: True</text>
+<text x="66" y="328" font-family="monospace" font-size="16" fill="#e1e1f0">[audit] entries: 19 chain valid: True</text>
+<text x="66" y="358" font-family="monospace" font-size="16" fill="#78ffaa">DEMO OK</text>
+<text x="40" y="472" font-family="sans-serif" font-size="29" font-weight="bold" fill="#fff">Hash-chained audit. DEMO OK.</text>
+<text x="40" y="512" font-family="sans-serif" font-size="23" fill="#a096ff">哈希链审计，演示通过</text></g>
+</svg>
