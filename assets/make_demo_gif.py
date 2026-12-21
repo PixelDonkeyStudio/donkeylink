@@ -123,12 +123,25 @@ def make_svg(scenes):
              'fill="#aaaac8">DonkeyLink — python demo.py</text>']
     all_scenes = [("All-in-One Local AI. Scan once, it sets itself up.",
                    "扫码即连，剩下的它自己配", None)] + scenes
+    # One shared timeline for every scene. (A per-scene 3s repeat makes
+    # all scenes restart together after the first cycle and overlap.)
+    n = len(all_scenes)
+    fade = 0.12 / total
     for i, (cap_en, cap_zh, lines) in enumerate(all_scenes):
-        begin, dur = i * 3, 3
+        start, end = i / n, (i + 1) / n
+        if i == 0:
+            values = "1;1;0;0"
+            key_times = f"0;{end - fade:.6f};{end:.6f};1"
+        elif i == n - 1:
+            values = "0;0;1;1"
+            key_times = f"0;{start:.6f};{start + fade:.6f};1"
+        else:
+            values = "0;0;1;1;0;0"
+            key_times = (f"0;{start:.6f};{start + fade:.6f};"
+                         f"{end - fade:.6f};{end:.6f};1")
         parts.append(f'<g opacity="0"><animate attributeName="opacity" '
-                     f'values="0;1;1;0" keyTimes="0;0.04;0.96;1" '
-                     f'begin="{begin}s" dur="{dur}s" repeatCount="indefinite" '
-                     f'fill="freeze"/>')
+                     f'values="{values}" keyTimes="{key_times}" '
+                     f'begin="0s" dur="{total}s" repeatCount="indefinite"/>')
         if lines is None:
             parts += ['<text x="70" y="215" font-family="sans-serif" font-size="64" '
                       'font-weight="bold" fill="#fff">DonkeyLink</text>',
