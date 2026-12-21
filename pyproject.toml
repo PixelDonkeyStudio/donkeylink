@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "donkeylink"
-version = "0.1.0"
+version = "0.2.0"
 description = "DonkeyLink MVP: pairing, scoped permissions, allowlisted files/tasks, MCP bridge. / 配对、权限、白名单文件任务、MCP 桥原型。"
 readme = "README.md"
 requires-python = ">=3.10"

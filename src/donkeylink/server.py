@@ -123,7 +123,13 @@ def make_server(agent: Agent, port: int = 0) -> ThreadingHTTPServer:
                     "/files/write": lambda: agent.file_write(
                         token, self._str(body, "path"),
                         self._str(body, "content"),
-                        body.get("overwrite_approved") is True),
+                        body.get("overwrite_approved") is True,
+                        body.get("expected_sha256")
+                        if isinstance(body.get("expected_sha256"), str)
+                        else None),
+                    "/devices/revoke-all": lambda: agent.revoke_all_devices(token),
+                    "/recovery/use": lambda: agent.use_recovery_code(
+                        self._str(body, "code")),
                     "/files/search": lambda: {"hits": agent.file_search(
                         token, self._str(body, "query"))},
                     "/tasks": lambda: agent.task_submit(

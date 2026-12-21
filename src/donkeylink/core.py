@@ -30,6 +30,12 @@ import uuid
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from .safeguards import (MAX_FULL_ACCESS_SECONDS, ApprovalGate, OfflineQueue,
+                         RateLimiter, RecoveryCodes, ReconnectPolicy,
+                         RelayQuota, ResourceCaps, SafeguardError,
+                         UpdateManager, Watchdog, assess_installer_trust,
+                         diagnostic_bundle)
+
 # ---------------------------------------------------------------- permissions
 SCOPES = {
     "status.read", "file.list", "file.read", "file.search", "file.write",
@@ -172,6 +178,10 @@ class Device:
     preset: str
     token_hash: str
     revoked: bool = False
+    # Grant expiry (epoch). Full access (owner) always expires <=24h so
+    # the countdown is enforced server-side on every device at once,
+    # not just shown in one UI. / 授权到期：完全放行必过期，全设备同时失效。
+    expires_at: float | None = None
 
     @property
     def scopes(self) -> frozenset[str]:
@@ -197,23 +207,38 @@ class PairingManager:
         self._lock = threading.Lock()
 
     def create_code(self, ttl_seconds: float = 300,
-                    preset: str = "readonly") -> dict:
+                    preset: str = "readonly",
+                    grant_seconds: float | None = None) -> dict:
         if preset not in PRESETS:
             raise DonkeyLinkError(f"unknown preset: {preset}")
         ttl = min(max(float(ttl_seconds), 1.0), 600.0)
+        # Full access is time-boxed locally, max 24h, default 24h.
+        # Other presets may set a grant up to 90 days, or none.
+        if preset == "owner":
+            grant = MAX_FULL_ACCESS_SECONDS if grant_seconds is None \
+                else float(grant_seconds)
+            if not (0 < grant <= MAX_FULL_ACCESS_SECONDS):
+                raise DonkeyLinkError(
+                    "full-access grant must be <=24h / 完全放行最长 24 小时")
+        elif grant_seconds is None:
+            grant = None
+        else:
+            grant = float(grant_seconds)
+            if not (0 < grant <= 90 * 86400):
+                raise DonkeyLinkError("grant must be <=90 days / 授权最长 90 天")
         code = f"{secrets.randbelow(1_000_000):06d}"
         salt = secrets.token_bytes(16)
         with self._lock:
             self._pending = {
                 "code_hmac": hmac.new(salt, code.encode(), hashlib.sha256).hexdigest(),
-                "salt": salt, "preset": preset,
+                "salt": salt, "preset": preset, "grant_seconds": grant,
                 "expires": self.clock() + ttl, "attempts": 0}
         self.audit.append("pairing.code_created", "local",
                           {"machine": self.machine_name, "ttl": ttl,
-                           "preset": preset})
+                           "preset": preset, "grant_seconds": grant})
         # In production this code is shown as QR + digits on the local screen.
         return {"code": code, "machine_name": self.machine_name,
-                "expires_in": ttl, "preset": preset}
+                "expires_in": ttl, "preset": preset, "grant_seconds": grant}
 
     def confirm(self, code: str, device_name: str, preset: str | None = None,
                 confirm_machine_name: str = "") -> dict:
@@ -250,15 +275,20 @@ class PairingManager:
                 self.audit.append("pairing.failed", device_name, {})
                 raise DonkeyLinkError("wrong pairing code / 配对码错误")
             bound_preset = pending["preset"]
+            grant = pending.get("grant_seconds")
             self._pending = None  # single use
             token = secrets.token_urlsafe(32)
-            device = Device(device_id=uuid.uuid4().hex, name=device_name,
-                            preset=bound_preset, token_hash=_sha256_text(token))
+            device = Device(
+                device_id=uuid.uuid4().hex, name=device_name,
+                preset=bound_preset, token_hash=_sha256_text(token),
+                expires_at=(self.clock() + grant) if grant else None)
             self.devices[device.device_id] = device
         self.audit.append("pairing.confirmed", device_name,
-                          {"device_id": device.device_id, "preset": bound_preset})
+                          {"device_id": device.device_id, "preset": bound_preset,
+                           "expires_at": device.expires_at})
         return {"device_id": device.device_id, "token": token,
-                "preset": bound_preset, "scopes": sorted(device.scopes)}
+                "preset": bound_preset, "scopes": sorted(device.scopes),
+                "expires_at": device.expires_at}
 
     def authenticate(self, token: str) -> Device | None:
         if not isinstance(token, str) or not token:
@@ -268,6 +298,14 @@ class PairingManager:
             devices = list(self.devices.values())
         for device in devices:
             if not device.revoked and secrets.compare_digest(digest, device.token_hash):
+                if device.expires_at is not None \
+                        and self.clock() > device.expires_at:
+                    # Expired grant: token is dead everywhere at once.
+                    with self._lock:
+                        device.revoked = True
+                    self.audit.append("device.grant_expired", device.name,
+                                      {"device_id": device.device_id})
+                    return None
                 return device
         return None
 
@@ -279,6 +317,19 @@ class PairingManager:
             device.revoked = True
         self.audit.append("device.revoked", actor, {"device_id": device_id})
         return True
+
+    def revoke_all(self, actor: str) -> int:
+        """Lost phone / stolen PC: kill every token + pending code.
+        设备丢了：一键撤销全部，旧令牌立刻作废。"""
+        with self._lock:
+            count = 0
+            for device in self.devices.values():
+                if not device.revoked:
+                    device.revoked = True
+                    count += 1
+            self._pending = None
+        self.audit.append("device.revoke_all", actor, {"revoked": count})
+        return count
 
 
 # ---------------------------------------------------------------- files
@@ -344,7 +395,8 @@ class FileGateway:
             raise DonkeyLinkError("file too large / 文件过大")
         return data.decode("utf-8", errors="replace")
 
-    def write(self, rel: str, content: str, overwrite_approved: bool = False) -> dict:
+    def write(self, rel: str, content: str, overwrite_approved: bool = False,
+              expected_sha256: str | None = None) -> dict:
         if not isinstance(content, str):
             raise DonkeyLinkError("content must be text / 内容须为文本")
         data = content.encode("utf-8")
@@ -354,6 +406,19 @@ class FileGateway:
         if target == self.root or target.is_dir():
             raise DonkeyLinkError("not a file / 不是文件")
         existed = target.exists() or target.is_symlink()
+        if expected_sha256 is not None:
+            # Optimistic concurrency: both sides edited -> conflict,
+            # never a silent overwrite. / 双边改同一文件报冲突，不悄悄覆盖。
+            if not existed:
+                raise DonkeyLinkError(
+                    "file conflict: expected existing file / 文件冲突")
+            current = hashlib.sha256(
+                self.read(rel).encode("utf-8")).hexdigest()
+            if not secrets.compare_digest(current,
+                                          str(expected_sha256).lower()):
+                raise DonkeyLinkError(
+                    "file conflict: changed since you read it / "
+                    "文件已被改动，请重新读取")
         if existed and not overwrite_approved:
             raise PermissionDenied(
                 "overwrite needs approval / 覆盖已有文件须批准")
@@ -712,6 +777,16 @@ class Agent:
                 raise DonkeyLinkError(f"bad service port / 服务端口无效: {name}")
             self.services[name] = port
         self.frozen = False  # kill switch / 紧急冻结
+        # Five safeguards / 五道保险
+        self.recovery = RecoveryCodes()
+        self.rate_limiter = RateLimiter(capacity=600, refill_per_second=10.0)
+        self.relay_quota = RelayQuota()
+        self.approvals = ApprovalGate()
+        self.offline_queue = OfflineQueue()
+        self.reconnect = ReconnectPolicy()
+        self.watchdog = Watchdog()
+        self.updates = UpdateManager(current_version="0.1.0")
+        self.resource_caps = ResourceCaps().validate()
 
     # -- auth helpers
     def device(self, token: str) -> Device:
@@ -722,6 +797,8 @@ class Agent:
 
     def authorize(self, token: str, scope: str) -> Device:
         device = self.device(token)
+        if not self.rate_limiter.allow(device.device_id):
+            raise PermissionDenied("rate limited / 请求过快，已限速")
         if self.frozen and scope not in FROZEN_ALLOWED:
             raise PermissionDenied("agent frozen (kill switch) / 已冻结")
         if scope not in device.scopes:
@@ -746,7 +823,11 @@ class Agent:
         return {"machine_name": self.machine_name, "frozen": self.frozen,
                 "device": device.name, "preset": device.preset,
                 "preset_label": PRESET_LABELS[device.preset],
-                "scopes": sorted(device.scopes)}
+                "scopes": sorted(device.scopes),
+                "grant_expires_at": device.expires_at,
+                "recovery_codes_remaining": self.recovery.remaining,
+                "offline_queue_pending": self.offline_queue.pending_count(),
+                "update": self.updates.state()}
 
     def file_list(self, token: str, path: str = "."):
         self.authorize(token, "file.list")
@@ -761,9 +842,11 @@ class Agent:
         return self.files.search(query)
 
     def file_write(self, token: str, path: str, content: str,
-                   overwrite_approved: bool = False) -> dict:
+                   overwrite_approved: bool = False,
+                   expected_sha256: str | None = None) -> dict:
         device = self.authorize(token, "file.write")
-        result = self.files.write(path, content, overwrite_approved)
+        result = self.files.write(path, content, overwrite_approved,
+                                  expected_sha256=expected_sha256)
         self.audit.append("file.write", device.name,
                           {"path": path, "bytes": result["bytes"]})
         return result
@@ -821,3 +904,38 @@ class Agent:
         if not self.pairing.revoke(device_id, device.name):
             raise DonkeyLinkError("unknown device / 未知设备")
         return {"revoked": device_id}
+
+    # -- safeguards: recovery / revoke-all / diagnostics / 五道保险
+    def create_recovery_codes(self, token: str, count: int = 8) -> dict:
+        device = self.authorize(token, "device.revoke")
+        codes = self.recovery.generate(count)
+        # Codes themselves are never audited. / 恢复码本身绝不进审计。
+        self.audit.append("recovery.codes_created", device.name,
+                          {"count": len(codes)})
+        return {"codes": codes,
+                "warning": "Shown once. Store offline. No support reset "
+                           "exists. / 只显示一次，离线保存；没有客服重置。"}
+
+    def use_recovery_code(self, code: str) -> dict:
+        """Lost-device path: one code revokes everything and freezes."""
+        if not self.recovery.verify_and_consume(code):
+            self.audit.append("recovery.failed", "recovery",
+                              {"locked": self.recovery.locked})
+            raise PermissionDenied("bad recovery code / 恢复码无效")
+        revoked = self.pairing.revoke_all("recovery")
+        self.kill_switch(True)
+        self.audit.append("recovery.used", "recovery", {"revoked": revoked})
+        return {"revoked": revoked, "frozen": True,
+                "next": "Re-pair from the local screen. / 在本地屏幕重新配对。"}
+
+    def revoke_all_devices(self, token: str) -> dict:
+        device = self.authorize(token, "device.revoke")
+        return {"revoked": self.pairing.revoke_all(device.name)}
+
+    def make_diagnostic_bundle(self, token: str) -> dict:
+        self.authorize(token, "audit.read")
+        return diagnostic_bundle(
+            {"machine_name": self.machine_name, "frozen": self.frozen,
+             "update": self.updates.state(),
+             "queue_pending": self.offline_queue.pending_count()},
+            self.audit.entries)

@@ -59,6 +59,28 @@ def main() -> None:
             print("[kill] frozen / 已冻结:", exc)
         agent.kill_switch(False)
 
+        # 6) Five safeguards: recovery, rollback, reconnect, AV, abuse
+        owner_info = agent.pairing.create_code(preset="owner",
+                                               grant_seconds=24 * 3600)
+        owner = agent.pairing.confirm(owner_info["code"], "owner-phone",
+                                      "owner",
+                                      confirm_machine_name="theking-demo")
+        codes = agent.create_recovery_codes(owner["token"])["codes"]
+        print("[safeguard] recovery codes made:", len(codes),
+              "(shown once, stored offline)")
+        agent.offline_queue.enqueue("job-1", {"job": "render"})
+        agent.offline_queue.enqueue("job-1", {"job": "render"})  # dedupe
+        print("[safeguard] offline queue pending:",
+              agent.offline_queue.pending_count(),
+              "reconnect delay:", round(agent.reconnect.next_delay(), 2), "s")
+        from donkeylink import assess_installer_trust
+        print("[safeguard] unsigned installer ok?",
+              assess_installer_trust(platform="windows", signed=False)["ok"])
+        result = agent.use_recovery_code(codes[0])  # lost phone drill
+        print("[safeguard] recovery used, revoked:", result["revoked"],
+              "frozen:", result["frozen"])
+        agent.kill_switch(False)
+
         print("[audit] entries:", len(agent.audit.entries),
               "chain valid:", agent.audit.verify())
         print("DEMO OK / 演示通过")

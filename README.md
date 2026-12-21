@@ -36,7 +36,22 @@ pinning, and a hash-chained audit log. Zero dependencies, Python ≥ 3.10.
   ComfyUI / Unity ports.
 - **Safety** — kill switch freezes everything except status and device
   revocation; append-only hash-chained audit log (tamper-evident, unkeyed)
-  with secret redaction. Cross-reviewed 2026-12-21: 25 tests.
+  with secret redaction. Cross-reviewed 2026-12-21.
+- **Five safeguards** (`safeguards.py`, spec in [SPEC.md](SPEC.md)) —
+  1) **Recovery**: 8 single-use offline recovery codes (shown once,
+  salted-hash storage, guess lockout); using one revokes every device
+  and freezes. No support reset — that would be a backdoor.
+  2) **Rollback**: staged updates with hash/protocol/signature checks;
+  failed health check auto-rolls back; downgrades only via rollback.
+  3) **Reconnect**: backoff with jitter, idempotent offline queue that
+  survives restarts without double execution, watchdog heartbeat.
+  4) **Antivirus trust**: installer pre-check blocks unsigned/
+  unnotarized/hash-mismatched packages; never disable your AV.
+  5) **Abuse**: per-device rate limit, relay byte quota (big files go
+  direct), untrusted content never authorizes dangerous actions
+  (owner approval, single-use), full-access grants expire server-side
+  within 24h on all devices at once, file-write conflict detection.
+  37 tests.
 
 ## Try it (1 minute)
 

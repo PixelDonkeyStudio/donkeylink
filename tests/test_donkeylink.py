@@ -8,8 +8,11 @@ import urllib.request
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-from donkeylink import (Agent, AuditLog, DonkeyLinkError, PermissionDenied,  # noqa: E402
-                        RugPullAlert)
+from donkeylink import (Agent, ApprovalGate, AuditLog, DonkeyLinkError,  # noqa: E402
+                        OfflineQueue, PermissionDenied, RateLimiter,
+                        ReconnectPolicy, RelayQuota, ResourceCaps,
+                        RugPullAlert, SafeguardError, UpdateManager, Watchdog,
+                        assess_installer_trust, diagnostic_bundle)
 from donkeylink.server import make_server  # noqa: E402
 
 
@@ -328,6 +331,185 @@ class TestCrossReviewRegressions(Base):
         finally:
             server.shutdown()
             server.server_close()
+
+
+
+class TestSafeguards(Base):
+    """Five insurances: recovery, rollback, reconnect, AV trust, abuse."""
+
+    # 1 recovery ------------------------------------------------------
+    def test_recovery_code_revokes_all_and_freezes(self):
+        owner = self.pair("owner", "owner")
+        other = self.pair("code", "phone")
+        codes = self.agent.create_recovery_codes(owner["token"])["codes"]
+        self.assertEqual(len(codes), 8)
+        with self.assertRaises(PermissionDenied):
+            self.agent.use_recovery_code("0000-0000-0000")
+        result = self.agent.use_recovery_code(codes[0])
+        self.assertEqual(result["revoked"], 2)
+        self.assertTrue(self.agent.frozen)
+        for token in (owner["token"], other["token"]):
+            with self.assertRaises(PermissionDenied):
+                self.agent.status(token)
+        with self.assertRaises(PermissionDenied):  # single use
+            self.agent.use_recovery_code(codes[0])
+        # codes never land in the audit log
+        self.assertNotIn(codes[1], json.dumps(self.agent.audit.entries))
+
+    def test_recovery_regeneration_invalidates_old_and_locks(self):
+        owner = self.pair("owner", "owner")
+        old = self.agent.create_recovery_codes(owner["token"])["codes"]
+        self.agent.create_recovery_codes(owner["token"])
+        with self.assertRaises(PermissionDenied):
+            self.agent.use_recovery_code(old[0])
+        for _ in range(10):
+            with self.assertRaises(PermissionDenied):
+                self.agent.use_recovery_code("FFFF-FFFF-FFFF")
+        self.assertTrue(self.agent.recovery.locked)
+
+    def test_full_access_grant_expires_everywhere(self):
+        now = [1000.0]
+        self.agent.pairing.clock = lambda: now[0]
+        info = self.agent.pairing.create_code(preset="owner",
+                                              grant_seconds=3600)
+        owner = self.agent.pairing.confirm(info["code"], "o", "owner",
+                                           "test-pc")
+        self.assertEqual(owner["expires_at"], 4600.0)
+        now[0] += 3601
+        with self.assertRaises(PermissionDenied):
+            self.agent.status(owner["token"])
+        with self.assertRaises(DonkeyLinkError):  # >24h refused locally
+            self.agent.pairing.create_code(preset="owner",
+                                           grant_seconds=25 * 3600)
+
+    # 2 rollback ------------------------------------------------------
+    def test_update_stage_activate_rollback(self):
+        import hashlib
+        mgr = UpdateManager("0.1.0", require_signature=True)
+        payload = b"new build"
+        digest = hashlib.sha256(payload).hexdigest()
+        with self.assertRaises(SafeguardError):  # hash mismatch
+            mgr.stage(payload, "0.2.0", 2, "0" * 64,
+                      verifier=lambda p, s: True)
+        with self.assertRaises(SafeguardError):  # protocol incompatible
+            mgr.stage(payload, "0.2.0", 99, digest,
+                      verifier=lambda p, s: True)
+        with self.assertRaises(SafeguardError):  # downgrade refused
+            mgr.stage(payload, "0.0.9", 2, digest,
+                      verifier=lambda p, s: True)
+        with self.assertRaises(SafeguardError):  # bad signature
+            mgr.stage(payload, "0.2.0", 2, digest,
+                      verifier=lambda p, s: False)
+        mgr.stage(payload, "0.2.0", 2, digest, verifier=lambda p, s: True)
+        mgr.activate(health_check=lambda: True)
+        self.assertEqual(mgr.state()["current"], "0.2.0")
+        self.assertEqual(mgr.rollback().version, "0.1.0")
+
+    def test_update_health_failure_auto_rolls_back(self):
+        import hashlib
+        mgr = UpdateManager("0.1.0")
+        payload = b"broken build"
+        mgr.stage(payload, "0.2.0", 2, hashlib.sha256(payload).hexdigest())
+        with self.assertRaises(SafeguardError):
+            mgr.activate(health_check=lambda: False)
+        self.assertEqual(mgr.state()["current"], "0.1.0")
+
+    # 3 reconnect -----------------------------------------------------
+    def test_backoff_caps_and_resets(self):
+        policy = ReconnectPolicy(base_seconds=1, max_seconds=8, seed=1)
+        delays = [policy.next_delay() for _ in range(8)]
+        self.assertTrue(all(d <= 8 * 1.2 + 0.1 for d in delays))
+        self.assertGreater(delays[-1], delays[0])
+        policy.reset()
+        self.assertEqual(policy.attempt, 0)
+
+    def test_offline_queue_dedupe_restart_no_double_ack(self):
+        queue = OfflineQueue()
+        self.assertFalse(queue.enqueue("k1", {"job": 1})["duplicate"])
+        self.assertTrue(queue.enqueue("k1", {"job": 1})["duplicate"])
+        item = queue.next_pending()
+        self.assertEqual(item["key"], "k1")
+        restored = OfflineQueue.restore(queue.snapshot())  # crash/restart
+        again = restored.next_pending()  # same key, at-least-once
+        self.assertEqual(again["key"], "k1")
+        self.assertTrue(restored.ack("k1"))
+        self.assertEqual(restored.pending_count(), 0)
+        self.assertIsNone(restored.next_pending())
+
+    def test_watchdog_staleness(self):
+        now = [0.0]
+        dog = Watchdog(timeout_seconds=90, clock=lambda: now[0])
+        self.assertFalse(dog.stale())
+        now[0] = 91.0
+        self.assertTrue(dog.stale())
+        dog.beat()
+        self.assertFalse(dog.stale())
+
+    # 4 antivirus trust ----------------------------------------------
+    def test_installer_trust_blockers(self):
+        unsigned = assess_installer_trust(platform="windows", signed=False)
+        self.assertFalse(unsigned["ok"])
+        mac = assess_installer_trust(platform="macos", signed=True,
+                                     notarized=False)
+        self.assertFalse(mac["ok"])
+        good = assess_installer_trust(
+            platform="windows", signed=True, publisher="PixelDonkeyStudio",
+            sha256="ab" * 32, expected_sha256="ab" * 32,
+            source_url="https://pixeldonkeystudio.com/")
+        self.assertTrue(good["ok"])
+        tampered = assess_installer_trust(
+            platform="windows", signed=True, publisher="X",
+            sha256="ab" * 32, expected_sha256="cd" * 32)
+        self.assertFalse(tampered["ok"])
+
+    # 5 abuse ---------------------------------------------------------
+    def test_rate_limit_and_relay_quota(self):
+        now = [0.0]
+        limiter = RateLimiter(capacity=3, refill_per_second=1.0,
+                              clock=lambda: now[0])
+        self.assertTrue(all(limiter.allow("dev") for _ in range(3)))
+        self.assertFalse(limiter.allow("dev"))
+        now[0] += 2.0
+        self.assertTrue(limiter.allow("dev"))
+        quota = RelayQuota(daily_bytes=100, max_chunk_bytes=50,
+                           clock=lambda: now[0])
+        quota.charge("dev", 50)
+        with self.assertRaises(SafeguardError):  # big file -> direct
+            quota.charge("dev", 51)
+        quota.charge("dev", 50)
+        with self.assertRaises(SafeguardError):  # daily budget
+            quota.charge("dev", 1)
+
+    def test_approval_gate_external_content_never_authorizes(self):
+        gate = ApprovalGate()
+        req = gate.request("publish listing", source="webpage")
+        self.assertFalse(gate.consume(req["request_id"], "publish listing"))
+        req2 = gate.request("publish listing", source="webpage")
+        with self.assertRaises(SafeguardError):
+            gate.approve(req2["request_id"], approver_is_owner=False)
+        self.assertTrue(gate.approve(req2["request_id"],
+                                     approver_is_owner=True))
+        self.assertTrue(gate.consume(req2["request_id"], "publish listing"))
+        self.assertFalse(gate.consume(req2["request_id"], "publish listing"))
+
+    def test_file_conflict_and_resource_caps_and_diagnostics(self):
+        import hashlib
+        dev = self.pair("code")
+        self.agent.file_write(dev["token"], "a.txt", "v1")
+        good = hashlib.sha256(b"v1").hexdigest()
+        with self.assertRaises(DonkeyLinkError):  # stale read -> conflict
+            self.agent.file_write(dev["token"], "a.txt", "v2",
+                                  overwrite_approved=True,
+                                  expected_sha256="0" * 64)
+        self.agent.file_write(dev["token"], "a.txt", "v2",
+                              overwrite_approved=True, expected_sha256=good)
+        with self.assertRaises(SafeguardError):
+            ResourceCaps(scan_mode="resident", max_cpu_percent=90).validate()
+        bundle = diagnostic_bundle(
+            {"token": "supersecret", "machine": "pc"},
+            [{"event": "x", "detail": "Bearer abcdefgh12345678"}])
+        self.assertNotIn("supersecret", json.dumps(bundle))
+        self.assertNotIn("abcdefgh12345678", json.dumps(bundle))
 
 
 if __name__ == "__main__":
