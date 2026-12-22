@@ -8,6 +8,7 @@ field — a corrupt settings file must never lock the owner out.
 from __future__ import annotations
 
 import json
+import math
 import os
 import platform
 import socket
@@ -23,7 +24,10 @@ LANGUAGE_LABELS = {
 THEMES = ("system", "light", "dark")
 SCAN_MODES = ("resident", "scheduled", "off")
 SCAN_INTERVALS_MIN = (15, 60, 360, 1440)
-FULL_ACCESS_HOURS = (1, 8, 24)
+FULL_ACCESS_HOURS = (0.25, 0.5, 1, 6, 12, 24)
+FULL_ACCESS_DEFAULT_HOURS = 0.5  # 30 minutes, like MuseLink defaults
+FULL_ACCESS_MAX_HOURS = 24.0
+FULL_ACCESS_MIN_HOURS = 1 / 60  # one minute
 PRESET_NAMES = ("readonly", "code", "studio", "owner")
 
 
@@ -43,10 +47,11 @@ def default_config_dir() -> Path:
 class Settings:
     language: str = "en"               # default English / 默认英语
     theme: str = "system"              # system | light | dark
-    autostart: bool = True             # start at login / 开机自启
+    autostart: bool = False            # opt-in only; never enable silently / 仅用户同意后开启
     minimize_to_tray: bool = True      # close hides to tray / 关闭最小化到托盘
     notifications: bool = True         # update + approval alerts / 通知
-    full_access_hours: int = 24        # owner grant cap, max 24 / 完全放行时长
+    full_access_hours: float = FULL_ACCESS_DEFAULT_HOURS  # 30m default, max 24h
+    full_access_custom: bool = False   # Custom selected in UI / 已选自定义
     scan_mode: str = "scheduled"       # resident | scheduled | off
     scan_interval_minutes: int = 60
     default_preset: str = "readonly"   # preset bound to new pairing codes
@@ -67,15 +72,40 @@ class Settings:
             self.scan_mode = "scheduled"
         if self.scan_interval_minutes not in SCAN_INTERVALS_MIN:
             self.scan_interval_minutes = 60
-        if self.full_access_hours not in FULL_ACCESS_HOURS:
-            self.full_access_hours = 24
+        # Custom durations are allowed, but the full-access grant can never
+        # exceed 24 hours. Missing/invalid/corrupt values fail safe to
+        # the 30-minute default; an explicitly saved valid value (for
+        # example an existing 24h choice) is preserved, never migrated
+        # silently. A legacy preset such as 8h stays as a custom value.
+        if isinstance(self.full_access_hours, bool):
+            self.full_access_hours = FULL_ACCESS_DEFAULT_HOURS
+        try:
+            hours = float(self.full_access_hours)
+        except (TypeError, ValueError):
+            hours = FULL_ACCESS_DEFAULT_HOURS
+        if not math.isfinite(hours) or not (
+                FULL_ACCESS_MIN_HOURS <= hours <= FULL_ACCESS_MAX_HOURS):
+            hours = FULL_ACCESS_DEFAULT_HOURS
+        # Minute precision avoids float dust in persisted JSON/grants.
+        self.full_access_hours = round(hours * 60) / 60
+        if not isinstance(self.full_access_custom, bool):
+            self.full_access_custom = False
+        if self.full_access_hours in FULL_ACCESS_HOURS:
+            # 15/30/60m are presets now; normalize old modal saves that
+            # marked 15/30m as Custom so Settings shows the preset.
+            self.full_access_custom = False
+        else:
+            self.full_access_custom = True
         if self.default_preset not in PRESET_NAMES:
             self.default_preset = "readonly"
-        for name in ("autostart", "minimize_to_tray", "notifications"):
+        for name, fallback in (("autostart", False),
+                               ("minimize_to_tray", True),
+                               ("notifications", True)):
             value = getattr(self, name)
             # Only real booleans count; "false"/1 from a hand-edited file
-            # must not silently turn a safety toggle on.
-            setattr(self, name, value if isinstance(value, bool) else True)
+            # must not silently turn a safety toggle on. Autostart is
+            # opt-in, so its fallback is off.
+            setattr(self, name, value if isinstance(value, bool) else fallback)
         if not isinstance(self.machine_name, str) or not self.machine_name.strip():
             self.machine_name = socket.gethostname() or "donkey-pc"
         self.machine_name = self.machine_name.strip()[:64]

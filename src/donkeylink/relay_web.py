@@ -29,6 +29,9 @@ background:#14142e;padding:12px;border-radius:10px;max-height:50vh;overflow:auto
 <p id="pairInfo">Reading pairing code… / 读取配对码…</p>
 <input id="deviceName" placeholder="Device name / 设备名 (e.g. My Phone)">
 <button id="pairBtn">Pair / 配对</button>
+<p class="muted">Scanned the QR code? Just tap Pair — no 6-digit code to
+type and no link to copy.<br>
+扫了二维码就点「配对」，不用输 6 位码，也不用传链接。</p>
 <p class="muted">End-to-end encrypted. The relay cannot read your data.<br>
 端到端加密，中继看不到你的数据。</p>
 </div>
@@ -39,6 +42,17 @@ background:#14142e;padding:12px;border-radius:10px;max-height:50vh;overflow:auto
 <input id="readPath" placeholder="file path / 文件路径">
 <button id="readBtn" class="ghost">Read file / 读文件</button>
 <pre id="out"></pre>
+</div>
+<div class="card" id="approvalCard" style="display:none">
+<p><b>Approvals / 审批</b></p>
+<p class="muted">Owner device + PIN set on the PC. PIN is never stored here.<br>
+主人设备 + 电脑上设置的 PIN。PIN 不保存在手机上。</p>
+<input id="pinInput" type="password" inputmode="numeric" autocomplete="off"
+ placeholder="PIN">
+<button id="approvalsBtn" class="ghost">List approvals / 待审批列表</button>
+<div id="approvalList"></div>
+<button id="grantBtn" class="ghost">Auto-approve low risk 30 min / 低风险免批30分钟</button>
+<button id="revokeGrantBtn" class="ghost">Stop auto-approve / 停止免批</button>
 </div>
 <p id="msg"></p>
 <script>
@@ -154,6 +168,36 @@ async function openEnvelope(priv,recipient,salt,envelope,expectKind){
  const key=await sessionKey(shared,salt,envelope.kind,sender,recipient);
  const aad=concat(enc.encode(envelope.kind+"|"),sender,enc.encode("|"),recipient);
  return {sender,plaintext:aeadDecrypt(key,b64d(envelope.nonce),b64d(envelope.ct),aad)};}
+// ---------- display safety: secrets never reach the screen
+const SECRET_KEYS=new Set(["token","access_token","refresh_token","priv",
+ "private_key","privateKey","secret","secret_key","pair_secret",
+ "pairing_secret","relay_auth","auth","authorization","api_key","pin",
+ "password","device_id","deviceId","id","channel","channel_id","channelId",
+ "agent_pub","agentPub","public_key","pub","code","pairing_code","salt"]);
+// Internal preset keys stay in the protocol; only friendly bilingual
+// labels are ever shown. / 内部键不变，界面只显示友好名。
+const PRESET_LABELS={readonly:"Read-only / 只看",code:"Code / 写代码",
+ studio:"Studio / 工作室",owner:"Full access / 完全放行"};
+function presetLabel(preset){
+ if(PRESET_LABELS[preset])return PRESET_LABELS[preset];
+ // Already a label (pairSummary output fed back in): keep as-is.
+ if(Object.values(PRESET_LABELS).includes(preset))return preset;
+ return preset?"Custom / 自定义":"";}
+function safeForDisplay(value){
+ if(Array.isArray(value))return value.map(safeForDisplay);
+ if(value&&typeof value==="object"){
+  const out={};
+  for(const [key,item] of Object.entries(value)){
+   if(SECRET_KEYS.has(key))continue;
+   out[key]=key==="preset"?presetLabel(item):safeForDisplay(item);}
+  return out;}
+ return value;}
+function pairSummary(result){
+ if(!result)return null;
+ return safeForDisplay({ok:!!result.ok,preset:result.preset,
+  preset_label:presetLabel(result.preset),
+  scopes:result.scopes,machine_name:result.machine_name,
+  expires_at:result.expires_at,folder_scope:result.folder_scope});}
 // ---------- payload + relay client
 const PRESETS=["readonly","code","studio","owner"];
 function parsePayload(fragment,origin){
@@ -204,7 +248,7 @@ class Client{
   const r=await this.roundTrip("pair","pair_result",this.info.secret,
    {code:this.info.code,device_name:name,machine_name:this.info.machine});
   if(!r.ok)throw new Error(r.error||"pairing failed");
-  this.token=r.token;return r;}
+  this.token=r.token;return pairSummary(r);}
  async call(method,params){
   const r=await this.roundTrip("rpc","rpc_result",b64d(this.info.channelId),
    {ts:Date.now()/1000,token:this.token,method,params:params||{}},60000);
@@ -213,7 +257,8 @@ class Client{
 }
 if(typeof module!=="undefined"&&module.exports){
  module.exports={x25519,keypair,aeadEncrypt,aeadDecrypt,seal,openEnvelope,
-  parsePayload,b64e,b64d,enc,dec};}
+  parsePayload,b64e,b64d,enc,dec,safeForDisplay,pairSummary,
+  presetLabel,PRESET_LABELS};}
 // ---------- UI
 if(typeof document!=="undefined"){
  const $=id=>document.getElementById(id);
@@ -222,12 +267,17 @@ if(typeof document!=="undefined"){
  try{
   info=parsePayload(location.hash.slice(1),location.origin);
   $("pairInfo").textContent=
-   `Pair with “${info.machine}” · preset ${info.preset} · code ${info.code}`;
+   `Pair with “${info.machine}” · ${presetLabel(info.preset)}`;
  }catch(e){$("pairInfo").textContent="Scan the QR code on your PC. / 请扫电脑上的二维码。";}
  async function showMain(result){
   $("pairCard").style.display="none";$("mainCard").style.display="block";
+  $("approvalCard").style.display="block";
   $("statusLine").textContent="Connected to "+info.machine+" / 已连接";
-  if(result)$("out").textContent=JSON.stringify(result,null,2);}
+  if(result){const safe=pairSummary(result);
+   $("out").textContent="Paired / 配对成功\n"+
+    "Machine / 机器: "+(safe.machine_name||info.machine)+"\n"+
+    "Preset / 权限: "+presetLabel(safe.preset)+"\n"+
+    "Scopes / 范围: "+((safe.scopes||[]).join(", "));}}
  $("pairBtn").onclick=async()=>{
   try{msg("Pairing… / 配对中…");
    const kp=keypair();
@@ -251,12 +301,44 @@ if(typeof document!=="undefined"){
     client=new Client(info,b64d(saved.priv),saved.token);
     client.syncCursor().then(()=>showMain(null));break;}}}
  const run=async(fn)=>{try{$("out").textContent="…";
-   $("out").textContent=JSON.stringify(await fn(),null,2);}
+   $("out").textContent=JSON.stringify(safeForDisplay(await fn()),null,2);}
   catch(e){msg(e.message,"err");}};
  $("statusBtn").onclick=()=>run(()=>client.call("status"));
  $("listBtn").onclick=()=>run(()=>client.call("file.list",{path:"."}));
  $("readBtn").onclick=()=>run(()=>client.call("file.read",
   {path:$("readPath").value.trim()}));
+ // Approvals: action text is untrusted — always textContent, never HTML
+ async function listApprovals(){
+  const r=await client.call("approval.list");
+  const box=$("approvalList");box.textContent="";
+  if(!r.remote_approval){box.textContent=
+   "Remote approval off: set a PIN on the PC first. / 远程审批未开启，先在电脑上设 PIN。";return;}
+  if(!r.approvals.length){box.textContent="No pending approvals. / 没有待审批项。";return;}
+  for(const item of r.approvals){
+   const row=document.createElement("div");
+   const label=document.createElement("p");
+   label.textContent="["+item.risk+"] "+item.action+" — "+item.source;
+   row.appendChild(label);
+   for(const [text,approve] of [["Approve / 批准",true],["Deny / 拒绝",false]]){
+    const b=document.createElement("button");
+    b.textContent=text;if(!approve)b.className="ghost";
+    b.disabled=!item.can_decide;
+    b.onclick=()=>run(async()=>{
+     const d=await client.call("approval.decide",
+      {request_id:item.request_id,approve,pin:$("pinInput").value});
+     await listApprovals();return d;});
+    row.appendChild(b);}
+   if(!item.can_decide){const note=document.createElement("p");
+    note.className="muted";
+    note.textContent="Your own request — cannot self-approve. / 自己提的不能自己批。";
+    row.appendChild(note);}
+   box.appendChild(row);}}
+ $("approvalsBtn").onclick=()=>run(listApprovals);
+ $("grantBtn").onclick=()=>run(()=>client.call("approval.grant_timed",
+  {max_risk:"low",minutes:30,pin:$("pinInput").value}));
+ $("revokeGrantBtn").onclick=()=>run(()=>client.call("approval.revoke_timed",
+  {pin:$("pinInput").value}));
+
 }
 </script></body></html>
 """

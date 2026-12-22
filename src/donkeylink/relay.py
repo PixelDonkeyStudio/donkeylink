@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import hashlib
 import hmac
+import http.client
 import json
 import os
 import secrets
@@ -348,14 +349,24 @@ class RelayTransport:
         request = urllib.request.Request(
             self.relay_url + path, data=data, method=method,
             headers={"Content-Type": "application/json",
+                     # Cloudflare rejects Python-urllib's default UA
+                     # (403 / error 1010); identify the client honestly.
+                     "User-Agent": "DonkeyLink/0.4.0",
                      **({"Authorization": f"Bearer {auth}"} if auth else {})})
         try:
             with urllib.request.urlopen(request, timeout=timeout) as response:
                 return json.loads(response.read().decode() or "{}")
         except urllib.error.HTTPError as exc:
-            detail = exc.read().decode(errors="replace")[:200]
+            try:
+                detail = exc.read().decode(errors="replace")[:200]
+            except (http.client.HTTPException, OSError):
+                detail = ""
             raise RelayError(f"relay HTTP {exc.code}: {detail}") from exc
-        except (urllib.error.URLError, TimeoutError, OSError) as exc:
+        except (urllib.error.URLError, TimeoutError, OSError,
+                http.client.HTTPException) as exc:
+            # Includes IncompleteRead / RemoteDisconnected when the relay
+            # or a proxy drops mid-response: a transient transport
+            # failure, not a programming error. / 中途断连是传输问题。
             raise RelayError(f"relay unreachable / 中继连不上: {exc}") from exc
 
     def register(self, auth: str) -> None:
@@ -401,19 +412,70 @@ def dispatch_rpc(agent: Agent, token: str, method: str, params: dict):
         "task.submit": lambda: agent.task_submit(
             token, params.get("argv"),
             params.get("timeout", 30)
-            if isinstance(params.get("timeout", 30), (int, float)) else 30,
+            if isinstance(params.get("timeout", 30), (int, float))
+            and not isinstance(params.get("timeout"), bool) else 30,
             params.get("idempotency_key")
-            if isinstance(params.get("idempotency_key"), str) else None),
+            if isinstance(params.get("idempotency_key"), str) else None,
+            unsandboxed=params.get("unsandboxed") is True,
+            approval_request_id=params.get("approval_request_id")
+            if isinstance(params.get("approval_request_id"), str) else None),
         "task.get": lambda: agent.task_get(token, str(params.get("task_id", ""))),
         "task.cancel": lambda: agent.task_cancel(
             token, str(params.get("task_id", ""))),
         "mcp.list": lambda: {"tools": agent.mcp_list(token)},
         "mcp.call": lambda: {"result": agent.mcp_call(
             token, str(params.get("name", "")), params.get("arguments"))},
+        "file.mkdir": lambda: agent.file_mkdir(
+            token, str(params.get("path", ""))),
+        "file.read_chunk": lambda: agent.file_read_chunk(
+            token, str(params.get("path", "")),
+            params.get("offset", 0), params.get("length", 262144)),
+        "file.write_chunk": lambda: agent.file_write_chunk(
+            token, str(params.get("path", "")), params.get("offset"),
+            params.get("data_b64", ""),
+            params.get("overwrite_approved") is True),
         "audit.list": lambda: {"entries": agent.audit_entries(token)},
+        "audit.search": lambda: {"entries": agent.audit_search(
+            token, str(params.get("query", "")),
+            str(params.get("event", "")), str(params.get("actor", "")),
+            params.get("since"), params.get("until"),
+            params.get("limit", 200))},
+        "audit.export": lambda: agent.audit_export(
+            token, str(params.get("format", "jsonl")),
+            query=str(params.get("query", "")),
+            event=str(params.get("event", "")),
+            actor=str(params.get("actor", "")),
+            since=params.get("since"), until=params.get("until"),
+            limit=params.get("limit", 200)),
         "device.revoke": lambda: agent.revoke_device(
             token, str(params.get("device_id", ""))),
+        "device.pause": lambda: agent.device_set_paused(
+            token, str(params.get("device_id", "")), True),
+        "device.resume": lambda: agent.device_set_paused(
+            token, str(params.get("device_id", "")), False),
+        "device.rename": lambda: agent.device_rename(
+            token, str(params.get("device_id", "")),
+            str(params.get("name", ""))),
+        "device.rotate": lambda: agent.device_rotate_token(
+            token, str(params.get("device_id", ""))),
         "device.revoke_all": lambda: agent.revoke_all_devices(token),
+        "approval.request": lambda: agent.approval_request(
+            token, str(params.get("action", "")),
+            str(params.get("risk", "high"))),
+        "approval.status": lambda: agent.approval_status(
+            token, str(params.get("request_id", ""))),
+        "approval.consume": lambda: agent.approval_consume(
+            token, str(params.get("request_id", "")),
+            str(params.get("action", ""))),
+        "approval.list": lambda: agent.approval_list(token),
+        "approval.decide": lambda: agent.approval_decide(
+            token, str(params.get("request_id", "")),
+            params.get("approve") is True, params.get("pin")),
+        "approval.grant_timed": lambda: agent.approval_grant_timed(
+            token, str(params.get("max_risk", "low")),
+            params.get("minutes"), params.get("pin")),
+        "approval.revoke_timed": lambda: agent.approval_revoke_timed(
+            token, params.get("pin")),
     }
     route = routes.get(method)
     if route is None:
@@ -464,7 +526,10 @@ class AgentConnector:
                         preset=item["preset"], token_hash=item["token_hash"],
                         revoked=bool(item.get("revoked")),
                         expires_at=item.get("expires_at"),
-                        public_key=item.get("public_key"))
+                        public_key=item.get("public_key"),
+                        paused=bool(item.get("paused")),
+                        last_seen_at=item.get("last_seen_at"),
+                        folder_scope=item.get("folder_scope"))
                 except (KeyError, TypeError):
                     continue
                 if device.preset in PRESET_ORDER:
@@ -485,6 +550,8 @@ class AgentConnector:
                 "device_id": d.device_id, "name": d.name, "preset": d.preset,
                 "token_hash": d.token_hash, "revoked": d.revoked,
                 "expires_at": d.expires_at, "public_key": d.public_key,
+                "paused": d.paused, "last_seen_at": d.last_seen_at,
+                "folder_scope": d.folder_scope,
             } for d in self.agent.pairing.devices.values()],
         }
         self.state_path.parent.mkdir(parents=True, exist_ok=True)
@@ -649,12 +716,21 @@ class RemoteClient:
         self._sync_cursor()
 
     def _sync_cursor(self) -> None:
-        try:
-            messages = self.transport.poll("client", 0, wait=0)
-            self._cursor = max([int(m["seq"]) for m in messages],
-                               default=0)
-        except RelayError:
-            self._cursor = 0
+        # Best-effort: a dropped connection (IncompleteRead & friends)
+        # must never crash pairing. Retry once, then start from 0 --
+        # stale responses are filtered by request id anyway.
+        # Programming errors (TypeError etc.) still propagate.
+        for attempt in range(2):
+            try:
+                messages = self.transport.poll("client", 0, wait=0)
+                self._cursor = max([int(m["seq"]) for m in messages],
+                                   default=0)
+                return
+            except (RelayError, http.client.HTTPException,
+                    ConnectionError, TimeoutError, OSError):
+                if attempt == 0:
+                    time.sleep(0.2)
+        self._cursor = 0
 
     def _round_trip(self, kind: str, result_kind: str, salt: bytes,
                     payload: dict, timeout: float = 30.0) -> dict:

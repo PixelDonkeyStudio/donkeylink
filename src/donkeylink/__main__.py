@@ -3,7 +3,7 @@ import json
 import os
 from pathlib import Path
 
-from .core import PRESETS, Agent
+from .core import PRESET_LABELS, PRESETS, Agent
 from .server import make_server
 from .settings import default_config_dir
 
@@ -23,7 +23,8 @@ def _remote(args) -> int:
         if os.name == "posix":
             os.chmod(path, 0o600)
         print(f"Paired with {result['machine_name']} "
-              f"({result['preset']}) via {result['relay_url']}")
+              f"({PRESET_LABELS.get(result['preset'], 'Custom / 自定义')}) "
+              f"via {result['relay_url']}")
         print(f"Profile saved: {path}")
         return 0
     path = Path(args.profile) if args.profile else _profile_path()
@@ -115,7 +116,7 @@ def main() -> None:
     info = agent.pairing.create_code(preset=args.preset)
     print(f"DonkeyLink on http://127.0.0.1:{args.port} (localhost only)")
     print(f"Machine / 机器: {info['machine_name']}  Code / 配对码: {info['code']}"
-          f"  Preset / 权限: {args.preset}", flush=True)
+          f"  Preset / 权限: {PRESET_LABELS[args.preset]}", flush=True)
     connector = None
     if args.relay_url:
         from .qr import encode_qr
